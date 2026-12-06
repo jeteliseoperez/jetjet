@@ -1,0 +1,10 @@
+{
+  "description": "Manage and purchase dried fruit snacks seamlessly with a user-friendly interface for customers and comprehensive admin tools for efficient operations.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

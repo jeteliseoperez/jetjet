@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { View, Product, CartItem, Order, AppState } from './types';
+import { fetchProducts, submitOrder } from './lib/database';
+import { supabase } from './lib/supabase';
 
 // Customer components
 import CustomerLayout from './components/customer/CustomerLayout';
@@ -49,6 +51,21 @@ const initialState: AppState = {
 export default function App() {
   const [state, setState] = useState<AppState>(initialState);
   const [lastOrder, setLastOrder] = useState<Order | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+
+  useEffect(() => {
+    fetchProducts().then(setProducts).catch(error => console.error('Unable to load products:', error));
+    if (!supabase) return;
+    supabase.auth.getSession().then(async ({ data }) => {
+      const user = data.session?.user;
+      if (!user) return;
+      const { data: profile } = await supabase.from('profiles').select('role,is_active').eq('id', user.id).single();
+      if (profile?.is_active) {
+        const isAdmin = ['admin', 'manager', 'staff'].includes(profile.role);
+        setState(s => ({ ...s, isLoggedIn: true, isAdmin, currentView: isAdmin ? 'admin-dashboard' : 'home' }));
+      }
+    });
+  }, []);
 
   function navigate(view: View) {
     setState(s => ({ ...s, currentView: view, showLogoutModal: false }));
@@ -58,7 +75,8 @@ export default function App() {
     setState(s => ({ ...s, isLoggedIn: true, isAdmin }));
   }
 
-  function handleLogout() {
+  async function handleLogout() {
+    await supabase?.auth.signOut();
     setState({ ...initialState });
     setLastOrder(null);
   }
@@ -93,20 +111,26 @@ export default function App() {
     setState(s => ({ ...s, cart: s.cart.filter(item => item.product.id !== productId) }));
   }
 
-  function placeOrder(details: { name: string; contact: string; address: string; paymentMethod: string }) {
+  async function placeOrder(details: { name: string; contact: string; address: string; paymentMethod: string }) {
+    const result = await submitOrder(
+      state.cart.map(item => item.product),
+      state.cart.map(item => item.quantity),
+      details,
+    );
     const total = state.cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
     const shipping = total >= 500 ? 0 : 60;
     const order: Order = {
-      id: `ORD-B${String(Math.floor(1000 + Math.random() * 9000)).padStart(4, '0')}`,
+      id: result.order_number,
       items: [...state.cart],
-      total: total + shipping,
-      date: '2026-09-28',
+      total: Number(result.total),
+      date: new Date().toISOString().slice(0, 10),
       status: 'Processing',
       paymentMethod: details.paymentMethod,
       deliveryAddress: details.address,
     };
     setLastOrder(order);
     setState(s => ({ ...s, orders: [order, ...s.orders], cart: [] }));
+    fetchProducts().then(setProducts).catch(console.error);
   }
 
   function selectProduct(product: Product) {
@@ -119,12 +143,17 @@ export default function App() {
 
   const { currentView, cart, isAdmin, selectedProduct, editingProduct, showLogoutModal, orders } = state;
 
+  // Require a valid Supabase session before showing staff pages.
+  if ((ADMIN_VIEWS.includes(currentView) || isAdmin) && !state.isLoggedIn) {
+    return <LoginPage onNavigate={navigate} onLogin={handleLogin} />;
+  }
+
   // Route to admin
   if (ADMIN_VIEWS.includes(currentView) || isAdmin) {
     const adminContent = (() => {
       switch (currentView) {
         case 'admin-dashboard': return <DashboardPage />;
-        case 'admin-products': return <ProductsPage onNavigate={navigate} onEditProduct={setEditingProduct} />;
+        case 'admin-products': return <ProductsPage products={products} onNavigate={navigate} onEditProduct={setEditingProduct} />;
         case 'admin-add-product': return <AddProductPage onNavigate={navigate} />;
         case 'admin-edit-product': return <EditProductPage product={editingProduct} onNavigate={navigate} />;
         case 'admin-customers': return <CustomersPage />;
@@ -168,6 +197,7 @@ export default function App() {
       case 'home':
         return (
           <HomePage
+            products={products}
             onNavigate={navigate}
             onSelectProduct={selectProduct}
             onAddToCart={addToCart}
@@ -213,7 +243,7 @@ export default function App() {
       case 'my-orders':
         return <MyOrdersPage onNavigate={navigate} orders={orders} />;
       default:
-        return <HomePage onNavigate={navigate} onSelectProduct={selectProduct} onAddToCart={addToCart} />;
+        return <HomePage products={products} onNavigate={navigate} onSelectProduct={selectProduct} onAddToCart={addToCart} />;
     }
   })();
 

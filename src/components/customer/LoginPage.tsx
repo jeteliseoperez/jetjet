@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { View } from '../../types';
-import { signIn } from '../../lib/database';
+import { signIn, signUpCustomer } from '../../lib/database';
 
 interface LoginPageProps {
   onNavigate: (view: View) => void;
@@ -8,22 +8,79 @@ interface LoginPageProps {
 }
 
 export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  function changeMode(signUp: boolean) {
+    setIsSignUp(signUp);
+    setError('');
+    setNotice('');
+    setPassword('');
+    setConfirmPassword('');
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!email || !password) {
-      setError('Please fill in all fields.');
+    setError('');
+    setNotice('');
+
+    if (!email.trim() || !password) {
+      setError('Please enter your email address and password.');
       return;
     }
+
+    if (isSignUp) {
+      if (!fullName.trim()) {
+        setError('Please enter your full name.');
+        return;
+      }
+      if (password.length < 8) {
+        setError('Your password must be at least 8 characters long.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError('Your passwords do not match.');
+        return;
+      }
+
+      setIsSubmitting(true);
+      try {
+        const result = await signUpCustomer({ fullName, phone, email, password });
+        if (result.session) {
+          // Public sign-ups receive the customer role from the database trigger.
+          onLogin(false);
+          onNavigate('home');
+          return;
+        }
+
+        setIsSignUp(false);
+        setPassword('');
+        setConfirmPassword('');
+        setNotice('Your account request was submitted. Check your email for a confirmation link, then sign in here.');
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unable to create your account. Please try again.');
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
       const result = await signIn(email, password);
       onLogin(result.isAdmin);
       onNavigate(result.isAdmin ? 'admin-dashboard' : 'home');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to sign in. Please check your details.');
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -69,21 +126,62 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
 
       {/* Right panel */}
       <div className="flex-1 flex flex-col items-center justify-center p-8">
-        {/* Org banner */}
         <div className="mb-8 text-center">
           <div className="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-full px-4 py-1.5 mb-4">
             <div className="w-2 h-2 rounded-full bg-amber-500" />
             <span className="text-amber-700 text-xs font-medium font-display">Beverages Organization</span>
           </div>
-          <h2 className="text-3xl font-bold text-stone-900 font-display">Welcome Back</h2>
-          <p className="text-stone-500 text-sm mt-1">Sign in to your Drymunch account</p>
+          <h2 className="text-3xl font-bold text-stone-900 font-display">
+            {isSignUp ? 'Create Your Account' : 'Welcome Back'}
+          </h2>
+          <p className="text-stone-500 text-sm mt-1">
+            {isSignUp ? 'Sign up as a Drymunch customer' : 'Sign in to your Drymunch account'}
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="w-full max-w-xs space-y-4">
+          {notice && (
+            <div role="status" className="bg-green-50 border border-green-200 text-green-700 text-sm px-4 py-3 rounded-lg">
+              {notice}
+            </div>
+          )}
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2 rounded-lg">
+            <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2 rounded-lg">
               {error}
             </div>
+          )}
+
+          {isSignUp && (
+            <>
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 mb-1.5 font-display uppercase tracking-wide">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  value={fullName}
+                  onChange={e => setFullName(e.target.value)}
+                  placeholder="Enter your full name"
+                  autoComplete="name"
+                  required
+                  className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm text-stone-800 bg-white focus:border-amber-400 focus:ring-2 focus:ring-amber-100 transition-all placeholder-stone-300"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 mb-1.5 font-display uppercase tracking-wide">
+                  Phone Number <span className="normal-case font-normal text-stone-400">(optional)</span>
+                </label>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={e => setPhone(e.target.value)}
+                  placeholder="Enter your phone number"
+                  autoComplete="tel"
+                  className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm text-stone-800 bg-white focus:border-amber-400 focus:ring-2 focus:ring-amber-100 transition-all placeholder-stone-300"
+                />
+              </div>
+            </>
           )}
 
           <div>
@@ -95,6 +193,8 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
               value={email}
               onChange={e => setEmail(e.target.value)}
               placeholder="Enter your email address"
+              autoComplete="email"
+              required
               className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm text-stone-800 bg-white focus:border-amber-400 focus:ring-2 focus:ring-amber-100 transition-all placeholder-stone-300"
             />
           </div>
@@ -107,32 +207,79 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
               type="password"
               value={password}
               onChange={e => setPassword(e.target.value)}
-              placeholder="••••••••"
+              placeholder={isSignUp ? 'At least 8 characters' : 'Enter your password'}
+              autoComplete={isSignUp ? 'new-password' : 'current-password'}
+              minLength={isSignUp ? 8 : undefined}
+              required
               className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm text-stone-800 bg-white focus:border-amber-400 focus:ring-2 focus:ring-amber-100 transition-all placeholder-stone-300"
             />
           </div>
 
-          <div className="flex items-center justify-between">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" className="accent-amber-500" />
-              <span className="text-xs text-stone-500">Remember me</span>
-            </label>
-            <button type="button" className="text-xs text-amber-600 hover:text-amber-700 font-medium">
-              Forgot password?
-            </button>
-          </div>
+          {isSignUp && (
+            <div>
+              <label className="block text-xs font-semibold text-stone-600 mb-1.5 font-display uppercase tracking-wide">
+                Confirm Password
+              </label>
+              <input
+                type="password"
+                value={confirmPassword}
+                onChange={e => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter your password"
+                autoComplete="new-password"
+                minLength={8}
+                required
+                className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm text-stone-800 bg-white focus:border-amber-400 focus:ring-2 focus:ring-amber-100 transition-all placeholder-stone-300"
+              />
+            </div>
+          )}
+
+          {!isSignUp && (
+            <div className="flex items-center justify-between">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" className="accent-amber-500" />
+                <span className="text-xs text-stone-500">Remember me</span>
+              </label>
+              <button type="button" className="text-xs text-amber-600 hover:text-amber-700 font-medium">
+                Forgot password?
+              </button>
+            </div>
+          )}
+
+          {isSignUp && (
+            <p className="text-xs text-stone-400 leading-relaxed">
+              Customer accounts only. Staff and admin accounts must be created by an administrator.
+            </p>
+          )}
 
           <button
             type="submit"
-            className="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 rounded-xl transition-all shadow-sm hover:shadow-md font-display text-sm"
+            disabled={isSubmitting}
+            className="w-full bg-amber-500 hover:bg-amber-600 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-3 rounded-xl transition-all shadow-sm hover:shadow-md font-display text-sm"
           >
-            Sign In
+            {isSubmitting ? 'Please wait...' : isSignUp ? 'Create Account' : 'Sign In'}
           </button>
 
           <div className="text-center">
-            <p className="text-xs text-stone-400 mt-2">
-              Sign in with an account registered in Supabase
-            </p>
+            {isSignUp ? (
+              <p className="text-xs text-stone-500">
+                Already have an account?{' '}
+                <button type="button" onClick={() => changeMode(false)} className="text-amber-600 hover:text-amber-700 font-semibold">
+                  Sign In
+                </button>
+              </p>
+            ) : (
+              <>
+                <p className="text-xs text-stone-500">
+                  Don&apos;t have an account?{' '}
+                  <button type="button" onClick={() => changeMode(true)} className="text-amber-600 hover:text-amber-700 font-semibold">
+                    Create Account
+                  </button>
+                </p>
+                <p className="text-xs text-stone-400 mt-2">
+                  Sign in with an account registered in Supabase
+                </p>
+              </>
+            )}
           </div>
         </form>
 

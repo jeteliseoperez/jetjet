@@ -35,6 +35,28 @@ export async function signIn(email: string, password: string) {
   return { user: data.user, isAdmin };
 }
 
+export async function signUpCustomer(details: {
+  fullName: string;
+  phone: string;
+  email: string;
+  password: string;
+}) {
+  if (!supabase) throw new Error('Supabase is not configured. Add the environment variables first.');
+  const { data, error } = await supabase.auth.signUp({
+    email: details.email.trim(),
+    password: details.password,
+    options: {
+      data: {
+        full_name: details.fullName.trim(),
+        phone: details.phone.trim() || null,
+      },
+    },
+  });
+  if (error) throw error;
+  if (!data.user) throw new Error('We could not create your account. Please try again.');
+  return { user: data.user, session: data.session };
+}
+
 export async function submitOrder(
   cart: Product[],
   quantities: number[],

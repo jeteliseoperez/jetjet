@@ -1,14 +1,14 @@
 import type { View, Product } from '../../types';
-import { PRODUCTS } from '../../data';
 
 interface HomePageProps {
+  products: Product[];
   onNavigate: (view: View) => void;
   onSelectProduct: (p: Product) => void;
   onAddToCart: (product: Product) => void;
 }
 
-export default function HomePage({ onNavigate, onSelectProduct, onAddToCart }: HomePageProps) {
-  const featured = PRODUCTS.slice(0, 3);
+export default function HomePage({ products, onNavigate, onSelectProduct, onAddToCart }: HomePageProps) {
+  const featured = products.slice(0, 3);
 
   return (
     <div>

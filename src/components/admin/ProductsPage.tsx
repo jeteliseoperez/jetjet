@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import type { View, Product } from '../../types';
-import { PRODUCTS } from '../../data';
+
 
 interface ProductsPageProps {
+  products: Product[];
   onNavigate: (view: View) => void;
   onEditProduct: (p: Product) => void;
 }
 
-export default function ProductsPage({ onNavigate, onEditProduct }: ProductsPageProps) {
+export default function ProductsPage({ products, onNavigate, onEditProduct }: ProductsPageProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
-  const filtered = PRODUCTS.filter(p => {
+  const filtered = products.filter(p => {
     const matchSearch = p.name.toLowerCase().includes(search.toLowerCase()) || p.id.toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'All' || p.status === statusFilter;
     return matchSearch && matchStatus;
@@ -28,7 +29,7 @@ export default function ProductsPage({ onNavigate, onEditProduct }: ProductsPage
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-stone-900 font-display">Product Management</h1>
-          <p className="text-sm text-stone-500 mt-0.5">Beverages — {PRODUCTS.length} products</p>
+          <p className="text-sm text-stone-500 mt-0.5">Beverages — {products.length} products</p>
         </div>
         <button
           onClick={() => onNavigate('admin-add-product')}
@@ -136,7 +137,7 @@ export default function ProductsPage({ onNavigate, onEditProduct }: ProductsPage
         </div>
 
         <div className="px-5 py-3 border-t border-stone-100 flex items-center justify-between text-xs text-stone-500">
-          <span>Showing {filtered.length} of {PRODUCTS.length} products</span>
+          <span>Showing {filtered.length} of {products.length} products</span>
           <span className="font-display">Beverages — Product Management</span>
         </div>
       </div>

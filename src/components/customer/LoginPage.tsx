@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { View } from '../../types';
+import { signIn } from '../../lib/database';
 
 interface LoginPageProps {
   onNavigate: (view: View) => void;
@@ -9,21 +10,20 @@ interface LoginPageProps {
 export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [mode, setMode] = useState<'customer' | 'admin'>('customer');
   const [error, setError] = useState('');
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!email || !password) {
       setError('Please fill in all fields.');
       return;
     }
-    if (mode === 'admin') {
-      onLogin(true);
-      onNavigate('admin-dashboard');
-    } else {
-      onLogin(false);
-      onNavigate('home');
+    try {
+      const result = await signIn(email, password);
+      onLogin(result.isAdmin);
+      onNavigate(result.isAdmin ? 'admin-dashboard' : 'home');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to sign in. Please check your details.');
     }
   }
 
@@ -79,26 +79,6 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
           <p className="text-stone-500 text-sm mt-1">Sign in to your Drymunch account</p>
         </div>
 
-        {/* Toggle */}
-        <div className="flex bg-stone-100 rounded-xl p-1 mb-6 w-full max-w-xs">
-          <button
-            onClick={() => setMode('customer')}
-            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${
-              mode === 'customer' ? 'bg-white text-amber-700 shadow-sm font-semibold' : 'text-stone-500'
-            }`}
-          >
-            Customer
-          </button>
-          <button
-            onClick={() => setMode('admin')}
-            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${
-              mode === 'admin' ? 'bg-white text-amber-700 shadow-sm font-semibold' : 'text-stone-500'
-            }`}
-          >
-            Admin
-          </button>
-        </div>
-
         <form onSubmit={handleSubmit} className="w-full max-w-xs space-y-4">
           {error && (
             <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2 rounded-lg">
@@ -114,7 +94,7 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
-              placeholder={mode === 'admin' ? 'jet.perez@drymunch.com' : 'maria.santos@gmail.com'}
+              placeholder="Enter your email address"
               className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm text-stone-800 bg-white focus:border-amber-400 focus:ring-2 focus:ring-amber-100 transition-all placeholder-stone-300"
             />
           </div>
@@ -146,12 +126,12 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
             type="submit"
             className="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 rounded-xl transition-all shadow-sm hover:shadow-md font-display text-sm"
           >
-            {mode === 'admin' ? 'Sign In as Admin' : 'Sign In'}
+            Sign In
           </button>
 
           <div className="text-center">
             <p className="text-xs text-stone-400 mt-2">
-              Demo: Enter any email & password to continue
+              Sign in with an account registered in Supabase
             </p>
           </div>
         </form>

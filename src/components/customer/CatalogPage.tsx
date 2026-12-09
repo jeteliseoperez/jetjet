@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import type { View, Product } from '../../types';
-import { PRODUCTS } from '../../data';
+
 
 interface CatalogPageProps {
+  products: Product[];
   onNavigate: (view: View) => void;
   onSelectProduct: (p: Product) => void;
   onAddToCart: (product: Product) => void;
 }
 
-export default function CatalogPage({ onNavigate, onSelectProduct, onAddToCart }: CatalogPageProps) {
+export default function CatalogPage({ products, onNavigate, onSelectProduct, onAddToCart }: CatalogPageProps) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
   const [sortBy, setSortBy] = useState('default');
@@ -16,7 +17,7 @@ export default function CatalogPage({ onNavigate, onSelectProduct, onAddToCart }
 
   const categories = ['All', 'Premium', 'Regular', 'Bundle'];
 
-  const filtered = PRODUCTS
+  const filtered = products
     .filter(p => {
       const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
       const matchCat = category === 'All' || p.category === category;

@@ -7,6 +7,7 @@ export type View =
 
 export interface Product {
   id: string;
+  databaseId?: string;
   name: string;
   image: string;
   description: string;

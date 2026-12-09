@@ -117,8 +117,6 @@ export default function App() {
       state.cart.map(item => item.quantity),
       details,
     );
-    const total = state.cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-    const shipping = total >= 500 ? 0 : 60;
     const order: Order = {
       id: result.order_number,
       items: [...state.cart],
@@ -206,6 +204,7 @@ export default function App() {
       case 'catalog':
         return (
           <CatalogPage
+            products={products}
             onNavigate={navigate}
             onSelectProduct={selectProduct}
             onAddToCart={addToCart}

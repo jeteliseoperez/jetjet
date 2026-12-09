@@ -73,6 +73,7 @@ export default function App() {
 
   function handleLogin(isAdmin: boolean) {
     setState(s => ({ ...s, isLoggedIn: true, isAdmin }));
+    fetchProducts().then(setProducts).catch(error => console.error('Unable to refresh products:', error));
   }
 
   async function handleLogout() {

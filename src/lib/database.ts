@@ -20,7 +20,7 @@ export async function fetchProducts(): Promise<Product[]> {
   }));
 }
 
-export async function signIn(email: string, password: string, adminMode: boolean) {
+export async function signIn(email: string, password: string) {
   if (!supabase) throw new Error('Supabase is not configured. Add the environment variables first.');
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
@@ -32,14 +32,6 @@ export async function signIn(email: string, password: string, adminMode: boolean
     throw new Error('This account is inactive. Please contact the administrator.');
   }
   const isAdmin = ['admin', 'manager', 'staff'].includes(profile.role);
-  if (adminMode && !isAdmin) {
-    await supabase.auth.signOut();
-    throw new Error('This account does not have staff or administrator access.');
-  }
-  if (!adminMode && isAdmin) {
-    await supabase.auth.signOut();
-    throw new Error('Please use the Admin sign-in option for this account.');
-  }
   return { user: data.user, isAdmin };
 }
 

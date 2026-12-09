@@ -4,7 +4,7 @@ import type { View, CartItem } from '../../types';
 interface CheckoutPageProps {
   cart: CartItem[];
   onNavigate: (view: View) => void;
-  onPlaceOrder: (details: { name: string; contact: string; address: string; paymentMethod: string }) => void;
+  onPlaceOrder: (details: { name: string; contact: string; address: string; paymentMethod: string }) => Promise<void>;
 }
 
 const PAYMENT_METHODS = ['GCash', 'Cash on Delivery', 'Credit Card', 'Bank Transfer'];
@@ -21,10 +21,14 @@ export default function CheckoutPage({ cart, onNavigate, onPlaceOrder }: Checkou
   const shipping = subtotal >= 500 ? 0 : 60;
   const total = subtotal + shipping;
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    onPlaceOrder(form);
-    onNavigate('order-confirmation');
+    try {
+      await onPlaceOrder(form);
+      onNavigate('order-confirmation');
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Unable to place order. Please try again.');
+    }
   }
 
   return (

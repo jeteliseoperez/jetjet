@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { View } from '../../types';
+import { signIn } from '../../lib/database';
 
 interface LoginPageProps {
   onNavigate: (view: View) => void;
@@ -12,18 +13,18 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
   const [mode, setMode] = useState<'customer' | 'admin'>('customer');
   const [error, setError] = useState('');
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!email || !password) {
       setError('Please fill in all fields.');
       return;
     }
-    if (mode === 'admin') {
-      onLogin(true);
-      onNavigate('admin-dashboard');
-    } else {
-      onLogin(false);
-      onNavigate('home');
+    try {
+      const result = await signIn(email, password, mode === 'admin');
+      onLogin(result.isAdmin);
+      onNavigate(result.isAdmin ? 'admin-dashboard' : 'home');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to sign in. Please check your details.');
     }
   }
 
@@ -151,7 +152,7 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
 
           <div className="text-center">
             <p className="text-xs text-stone-400 mt-2">
-              Demo: Enter any email & password to continue
+              Sign in with an account registered in Supabase
             </p>
           </div>
         </form>

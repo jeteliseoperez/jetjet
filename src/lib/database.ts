@@ -427,7 +427,10 @@ export async function adjustProductStock(
 
 export async function updateOrderStatus(databaseId: string, status: Order['status']) {
   const client = requireSupabase();
-  const { error } = await client.from('orders').update({ status: status.toLowerCase() }).eq('id', databaseId);
+  const { error } = await client.rpc('admin_update_order_status', {
+    p_order_id: databaseId,
+    p_status: status.toLowerCase(),
+  });
   if (error) throw error;
   return fetchAdminOrders();
 }

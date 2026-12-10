@@ -222,17 +222,6 @@ end; $$;
 revoke all on function public.place_customer_order(jsonb,text,text,text,text) from public,anon;
 grant execute on function public.place_customer_order(jsonb,text,text,text,text) to authenticated;
 
-insert into public.products(sku,name,description,image_url,category,price,stock,reorder_level,status) values
-('PRD-B001','Mango Juice','A vibrant, naturally sweet juice made with ripe Philippine Carabao mangoes. Smooth, refreshing, and full of tropical aroma, with no artificial coloring.','https://images.unsplash.com/photo-1546173159-315724a31696?w=600&h=600&fit=crop&auto=format','Premium',75,180,30,'active'),
-('PRD-B002','Banana Juice','A creamy and naturally energizing drink blended from ripe Señorita bananas. Its mellow sweetness and smooth texture make it a satisfying tropical refreshment.','https://images.unsplash.com/photo-1685967836529-b0e8d6938227?w=600&h=600&fit=crop&auto=format','Regular',70,160,40,'active'),
-('PRD-B003','Pineapple Juice','A bright and tangy juice pressed from sweet Bukidnon pineapples. Naturally rich in vitamin C, it delivers a crisp tropical finish in every refreshing sip.','https://images.unsplash.com/photo-1607644536940-6c300b5784c5?w=600&h=600&fit=crop&auto=format','Regular',80,135,25,'active'),
-('PRD-B004','Jackfruit Juice','An aromatic tropical juice featuring the honeyed sweetness of ripe jackfruit. Smooth and distinctive, it captures the unmistakable flavor of fresh langka.','https://images.unsplash.com/photo-1534353473418-4cfa6c56fd38?w=600&h=600&fit=crop&auto=format','Premium',95,18,20,'active'),
-('PRD-B005','Tropical Mixed Juice','A refreshing house blend of mango, pineapple, jackfruit, banana, and papaya juices. Balanced, colorful, and ideal for anyone who wants every tropical flavor in one bottle.','https://images.unsplash.com/photo-1603569283847-aa295f0d016a?w=600&h=600&fit=crop&auto=format','Bundle',120,90,20,'active'),
-('PRD-B006','Lemon Iced Tea','A crisp black tea infusion brightened with lemon and lightly sweetened for an easy, refreshing drink. Best served chilled over ice.','https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=600&h=600&fit=crop&auto=format','Regular',55,220,45,'active'),
-('PRD-B007','Bottled Water','Clean, purified drinking water in a convenient sealed bottle. A dependable everyday refreshment for home, work, travel, and events.','https://images.unsplash.com/photo-1616118132534-381148898bb4?w=600&h=600&fit=crop&auto=format','Regular',25,300,60,'active'),
-('PRD-B008','Powdered Fruit Drink','A convenient tropical fruit drink mix that dissolves quickly in cold water. Each pack makes a flavorful pitcher that is ideal for sharing.','https://images.unsplash.com/photo-1732901379250-03be48f04241?w=600&h=600&fit=crop&auto=format','Bundle',45,140,35,'active');
-
-
 -- Atomic inventory adjustment used by the admin inventory screen.
 create or replace function public.adjust_product_stock(
   p_product_id uuid,

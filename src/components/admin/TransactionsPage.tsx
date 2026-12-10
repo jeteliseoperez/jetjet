@@ -34,7 +34,7 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus }: Transa
     const columns = ['Order ID', 'Customer', 'Contact', 'Products', 'Quantity', 'Subtotal', 'Shipping', 'Total', 'Payment', 'Status', 'Date', 'Address'];
     const rows = filtered.map(order => [
       order.id, order.customerName, order.contactNumber,
-      order.items.map(item => item.product.name).join('; '),
+      order.items.map(item => `${item.product.name} — ${item.variant.label}`).join('; '),
       order.items.reduce((sum, item) => sum + item.quantity, 0),
       order.subtotal, order.shippingFee, order.total, order.paymentMethod, order.status, order.date, order.deliveryAddress,
     ]);
@@ -83,7 +83,7 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus }: Transa
           </select>
           <select value={paymentFilter} onChange={event => setPaymentFilter(event.target.value)} className="border border-stone-200 rounded-xl px-3 py-2 text-sm bg-stone-50">
             <option value="All">All Payments</option>
-            {['GCash', 'Cash on Delivery', 'Credit Card', 'Bank Transfer'].map(method => <option key={method}>{method}</option>)}
+            {['GCash', 'Cash on Delivery'].map(method => <option key={method}>{method}</option>)}
           </select>
         </div>
         {filtered.length === 0 ? (
@@ -123,7 +123,7 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus }: Transa
               <div><p className="text-xs text-stone-400">Order date</p><p className="font-medium">{selectedOrder.date}</p></div>
             </div>
             <div className="border-y border-stone-100 py-3 space-y-2">
-              {selectedOrder.items.map((item, index) => <div key={`${item.product.id}-${index}`} className="flex justify-between text-sm gap-3"><span>{item.product.name} × {item.quantity}</span><span className="font-semibold">₱{(item.product.price * item.quantity).toFixed(2)}</span></div>)}
+              {selectedOrder.items.map((item, index) => <div key={`${item.product.id}-${index}`} className="flex justify-between text-sm gap-3"><span>{item.product.name} · {item.variant.label} × {item.quantity}</span><span className="font-semibold">₱{(item.variant.price * item.quantity).toFixed(2)}</span></div>)}
               <div className="flex justify-between text-sm pt-2"><span>Subtotal</span><span>₱{selectedOrder.subtotal.toFixed(2)}</span></div>
               <div className="flex justify-between text-sm"><span>Shipping</span><span>₱{selectedOrder.shippingFee.toFixed(2)}</span></div>
               <div className="flex justify-between font-bold text-amber-600"><span>Total</span><span>₱{selectedOrder.total.toFixed(2)}</span></div>

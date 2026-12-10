@@ -48,7 +48,7 @@ export default function CatalogPage({ products, onNavigate, onSelectProduct, onA
         <div className="flex items-start justify-between">
           <div>
             <h1 className="text-3xl font-bold text-stone-900 font-display">Product Catalog</h1>
-            <p className="text-stone-500 text-sm mt-1">Beverages — {filtered.length} products</p>
+            <p className="text-stone-500 text-sm mt-1">Available products — {filtered.length} products</p>
           </div>
         </div>
       </div>
@@ -158,7 +158,7 @@ export default function CatalogPage({ products, onNavigate, onSelectProduct, onA
                     onClick={() => { onSelectProduct(product); onNavigate('product-detail'); }}
                     className="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl text-sm transition-all"
                   >
-                    Buy Now
+                    Details
                   </button>
                 </div>
               </div>

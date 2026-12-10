@@ -63,7 +63,7 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
         setIsSignUp(false);
         setPassword('');
         setConfirmPassword('');
-        setNotice('Your account request was submitted. Check your email for a confirmation link, then sign in here.');
+        setNotice('Your account was created. You can now sign in with your email and password.');
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unable to create your account. Please try again.');
       } finally {
@@ -105,18 +105,9 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
           <p className="text-amber-300 text-sm max-w-xs leading-relaxed">
             Refreshment for every moment—from tropical juices to everyday beverage essentials.
           </p>
-          <div className="mt-10 grid grid-cols-2 gap-4 text-center">
-            {[
-              { label: 'Products', value: '8' },
-              { label: 'Customers', value: '200+' },
-              { label: 'Orders', value: '1,200+' },
-              { label: 'Satisfaction', value: '98%' },
-            ].map(s => (
-              <div key={s.label} className="bg-white/10 rounded-xl p-3">
-                <p className="text-white text-2xl font-bold font-display">{s.value}</p>
-                <p className="text-amber-300 text-xs">{s.label}</p>
-              </div>
-            ))}
+          <div className="mt-10 max-w-xs mx-auto bg-white/10 border border-white/10 rounded-xl p-4">
+            <p className="text-white text-sm font-semibold font-display">Shop online with your account</p>
+            <p className="text-amber-200 text-xs mt-1">Choose available products, select a pack size, and track your order.</p>
           </div>
         </div>
         <div className="absolute bottom-6 left-0 right-0 text-center">
@@ -283,7 +274,7 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
         <p className="mt-8 text-xs text-stone-400 text-center max-w-xs">
           BS Information Systems — Data Warehousing & Business Intelligence Project
           <br />
-          <span className="text-amber-600 font-medium">In-charge: Perez, Jet Eliseo</span>
+
         </p>
       </div>
     </div>

@@ -112,11 +112,15 @@ export default function CatalogPage({ products, onNavigate, onSelectProduct, onA
                 className="relative h-52 cursor-pointer overflow-hidden bg-amber-50"
                 onClick={() => { onSelectProduct(product); onNavigate('product-detail'); }}
               >
-                <img
-                  src={product.image}
-                  alt={product.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
+                {product.image ? (
+                  <img
+                    src={product.image}
+                    alt={product.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-6xl">🥤</div>
+                )}
                 <div className="absolute top-3 left-3 flex gap-2">
                   <span className={`text-xs font-medium px-2 py-1 rounded-full font-display ${
                     product.category === 'Premium' ? 'bg-amber-100 text-amber-800' :

@@ -89,7 +89,7 @@ export default function ReportsPage({products,orders,customers}:ReportsPageProps
     }
     const csv=rows.map(row=>row.map(value=>`"${String(value??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
-    const link=document.createElement('a');link.href=url;link.download=`drymunch-${reportType.toLowerCase().replaceAll(' ','-')}.csv`;link.click();URL.revokeObjectURL(url);
+    const link=document.createElement('a');link.href=url;link.download=`drymunch-${reportType.toLowerCase().replace(/ /g,'-')}.csv`;link.click();URL.revokeObjectURL(url);
   }
 
   const chartData=reportType==='Inventory Report'

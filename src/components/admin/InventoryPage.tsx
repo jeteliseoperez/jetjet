@@ -1,137 +1,89 @@
 import { useState } from 'react';
-import { PRODUCTS } from '../../data';
+import type { Product } from '../../types';
 
-export default function InventoryPage() {
+interface InventoryPageProps {
+  products: Product[];
+  onAdjustStock: (productId: string, quantityChange: number, movementType: 'restock' | 'adjustment', note: string) => Promise<void>;
+}
+
+export default function InventoryPage({ products, onAdjustStock }: InventoryPageProps) {
   const [search, setSearch] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const filtered = products.filter(product => product.name.toLowerCase().includes(search.toLowerCase()) || product.id.toLowerCase().includes(search.toLowerCase()));
+  const lowStockCount = products.filter(product => product.stock <= product.reorderLevel).length;
+  const totalStock = products.reduce((sum, product) => sum + product.stock, 0);
+  const totalValue = products.reduce((sum, product) => sum + product.stock * product.price, 0);
 
-  const filtered = PRODUCTS.filter(p => p.name.toLowerCase().includes(search.toLowerCase()) || p.id.toLowerCase().includes(search.toLowerCase()));
-
-  function getStockStatus(stock: number, reorder: number) {
-    if (stock === 0) return { label: 'Out of Stock', cls: 'bg-red-100 text-red-700' };
-    if (stock <= reorder) return { label: 'Low Stock', cls: 'bg-amber-100 text-amber-700' };
-    return { label: 'In Stock', cls: 'bg-green-100 text-green-700' };
+  function statusFor(stock: number, reorder: number) {
+    if (stock === 0) return { label: 'Out of Stock', className: 'bg-red-100 text-red-700' };
+    if (stock <= reorder) return { label: 'Low Stock', className: 'bg-amber-100 text-amber-700' };
+    return { label: 'In Stock', className: 'bg-green-100 text-green-700' };
   }
 
-  const lowStockCount = PRODUCTS.filter(p => p.stock <= p.reorderLevel).length;
-  const totalStock = PRODUCTS.reduce((s, p) => s + p.stock, 0);
-  const totalValue = PRODUCTS.reduce((s, p) => s + p.stock * p.price, 0);
+  function exportReorderReport() {
+    const rows = [['Product ID', 'Product', 'Stock', 'Reorder Level', 'Units Needed']];
+    products.filter(product => product.stock <= product.reorderLevel).forEach(product => rows.push([
+      product.id, product.name, String(product.stock), String(product.reorderLevel), String(Math.max(0, product.reorderLevel - product.stock)),
+    ]));
+    const csv = rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    const link = document.createElement('a'); link.href = url; link.download = 'drymunch-reorder-report.csv'; link.click(); URL.revokeObjectURL(url);
+  }
+
+  async function changeStock(product: Product, movement: 'restock' | 'adjustment') {
+    if (!product.databaseId) { window.alert('This product has no database ID. Refresh the page and try again.'); return; }
+    const label = movement === 'restock' ? 'Enter quantity to add' : 'Enter stock adjustment (use a negative number to remove stock)';
+    const raw = window.prompt(label, movement === 'restock' ? '10' : '0');
+    if (raw === null) return;
+    const change = Number(raw);
+    if (!Number.isInteger(change) || change === 0 || (movement === 'restock' && change < 0)) {
+      window.alert('Enter a valid non-zero whole number. Restock must be positive.');
+      return;
+    }
+    const note = window.prompt('Note (optional):', movement === 'restock' ? 'Inventory restock' : 'Manual stock adjustment') || '';
+    setBusyId(product.id);
+    try {
+      await onAdjustStock(product.databaseId, change, movement, note);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Unable to update stock.');
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-stone-900 font-display">Inventory Management</h1>
-          <p className="text-sm text-stone-500 mt-0.5">Beverages — Stock monitoring</p>
-        </div>
-        <div className="flex gap-3">
-          <button className="border border-stone-200 text-stone-600 hover:bg-stone-50 font-bold px-4 py-2.5 rounded-xl text-sm transition-all font-display">
-            Adjust Stock
-          </button>
-          <button className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-4 py-2.5 rounded-xl text-sm transition-all font-display shadow-sm">
-            Reorder Report
-          </button>
-        </div>
-      </div>
-
-      {/* Summary */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-stone-900 font-display">Inventory Management</h1><p className="text-sm text-stone-500 mt-0.5">Stock quantities are saved in Supabase</p></div><button onClick={exportReorderReport} className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-4 py-2.5 rounded-xl text-sm">Download Reorder Report</button></div>
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
         {[
-          { label: 'Total Products', value: PRODUCTS.length, color: 'text-amber-600', icon: '📦' },
-          { label: 'Total Units', value: totalStock, color: 'text-green-600', icon: '🏪' },
-          { label: 'Low Stock Items', value: lowStockCount, color: 'text-red-600', icon: '⚠️' },
-          { label: 'Inventory Value', value: `₱${totalValue.toLocaleString()}`, color: 'text-sky-600', icon: '💰' },
-        ].map(s => (
-          <div key={s.label} className="bg-white rounded-2xl border border-stone-200 p-4">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-xs text-stone-500 font-display uppercase tracking-wide">{s.label}</p>
-                <p className={`text-2xl font-bold font-display mt-1 ${s.color}`}>{s.value}</p>
-              </div>
-              <span className="text-xl">{s.icon}</span>
-            </div>
-          </div>
-        ))}
+          { label: 'Total Products', value: products.length, icon: '📦' },
+          { label: 'Total Units', value: totalStock.toLocaleString(), icon: '🏪' },
+          { label: 'Low Stock Items', value: lowStockCount, icon: '⚠️' },
+          { label: 'Inventory Value', value: `₱${totalValue.toLocaleString('en-PH', { maximumFractionDigits: 2 })}`, icon: '💰' },
+        ].map(stat => <div key={stat.label} className="bg-white rounded-2xl border border-stone-200 p-4"><p className="text-xs text-stone-500 uppercase">{stat.label}</p><p className="text-2xl font-bold text-amber-600 mt-1">{stat.value}</p><span>{stat.icon}</span></div>)}
       </div>
-
-      {/* Low stock alert */}
-      {lowStockCount > 0 && (
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center gap-3">
-          <span className="text-2xl">⚠️</span>
-          <div>
-            <p className="font-bold text-amber-800 font-display text-sm">Low Stock Alert</p>
-            <p className="text-amber-700 text-xs">{lowStockCount} product(s) need restocking. Check items marked "Low Stock" below.</p>
-          </div>
-        </div>
-      )}
-
+      {lowStockCount > 0 && <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-800">{lowStockCount} product(s) are at or below their reorder level.</div>}
       <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
-        <div className="px-5 py-4 border-b border-stone-100">
-          <div className="relative max-w-sm">
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search products..." className="w-full pl-9 pr-4 py-2 border border-stone-200 rounded-xl text-sm focus:border-amber-400 focus:ring-2 focus:ring-amber-100 bg-stone-50" />
-          </div>
-        </div>
-
+        <div className="p-5 border-b border-stone-100"><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search products..." className="w-full max-w-sm border border-stone-200 rounded-xl px-4 py-2 text-sm bg-stone-50" /></div>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-stone-50 border-b border-stone-200">
-              <tr>
-                {['Product ID', 'Product', 'Category', 'Current Stock', 'Reorder Level', 'Stock Status', 'Inventory Value', 'Last Updated', 'Actions'].map(h => (
-                  <th key={h} className="px-5 py-3 text-left text-xs font-semibold text-stone-500 uppercase tracking-wide font-display">{h}</th>
-                ))}
-              </tr>
-            </thead>
+          <table className="w-full text-sm"><thead className="bg-stone-50"><tr>{['Product', 'Stock', 'Reorder Level', 'Status', 'Inventory Value', 'Actions'].map(label => <th key={label} className="px-5 py-3 text-left text-xs uppercase text-stone-500">{label}</th>)}</tr></thead>
             <tbody className="divide-y divide-stone-100">
-              {filtered.map(p => {
-                const status = getStockStatus(p.stock, p.reorderLevel);
-                const pct = Math.min((p.stock / 200) * 100, 100);
-                return (
-                  <tr key={p.id} className="hover:bg-stone-50 transition-colors">
-                    <td className="px-5 py-4"><span className="font-mono text-xs text-amber-600 font-bold">{p.id}</span></td>
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl overflow-hidden bg-amber-50 flex-shrink-0">
-                          <img src={p.image} alt={p.name} className="w-full h-full object-cover" />
-                        </div>
-                        <span className="font-display font-semibold text-stone-800">{p.name}</span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <span className={`text-xs px-2 py-1 rounded-full font-display font-medium ${p.category === 'Premium' ? 'bg-amber-100 text-amber-700' : p.category === 'Bundle' ? 'bg-orange-100 text-orange-700' : 'bg-stone-100 text-stone-600'}`}>{p.category}</span>
-                    </td>
-                    <td className="px-5 py-4">
-                      <div>
-                        <span className={`font-mono font-bold text-base ${p.stock <= p.reorderLevel ? 'text-red-600' : 'text-stone-800'}`}>{p.stock}</span>
-                        <span className="text-xs text-stone-400 ml-1">units</span>
-                        <div className="h-1.5 bg-stone-100 rounded-full mt-1 w-20">
-                          <div className={`h-full rounded-full ${p.stock <= p.reorderLevel ? 'bg-red-500' : 'bg-green-500'}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-5 py-4"><span className="font-mono text-stone-600">{p.reorderLevel}</span></td>
-                    <td className="px-5 py-4">
-                      <span className={`text-xs font-medium px-2 py-1 rounded-full font-display ${status.cls}`}>{status.label}</span>
-                    </td>
-                    <td className="px-5 py-4 font-bold text-stone-700 font-display">₱{(p.stock * p.price).toLocaleString()}</td>
-                    <td className="px-5 py-4 text-xs text-stone-400">{p.lastUpdated}</td>
-                    <td className="px-5 py-4">
-                      <div className="flex gap-2">
-                        <button className="px-3 py-1.5 text-xs font-medium text-amber-600 border border-amber-300 rounded-lg hover:bg-amber-50 transition-colors font-display">Restock</button>
-                        <button className="px-3 py-1.5 text-xs font-medium text-stone-500 border border-stone-200 rounded-lg hover:bg-stone-50 transition-colors font-display">Adjust</button>
-                      </div>
-                    </td>
-                  </tr>
-                );
+              {filtered.map(product => {
+                const status = statusFor(product.stock, product.reorderLevel);
+                return <tr key={product.id}>
+                  <td className="px-5 py-4"><p className="font-semibold text-stone-800">{product.name}</p><p className="text-xs text-stone-400">{product.id}</p></td>
+                  <td className="px-5 py-4 font-bold">{product.stock} units</td>
+                  <td className="px-5 py-4">{product.reorderLevel}</td>
+                  <td className="px-5 py-4"><span className={`text-xs px-2 py-1 rounded-full ${status.className}`}>{status.label}</span></td>
+                  <td className="px-5 py-4 font-semibold">₱{(product.stock * product.price).toLocaleString('en-PH', { maximumFractionDigits: 2 })}</td>
+                  <td className="px-5 py-4"><div className="flex gap-2"><button onClick={() => changeStock(product, 'restock')} disabled={busyId === product.id} className="px-3 py-1.5 text-xs border border-amber-300 text-amber-700 rounded-lg disabled:opacity-50">{busyId === product.id ? 'Saving…' : 'Restock'}</button><button onClick={() => changeStock(product, 'adjustment')} disabled={busyId === product.id} className="px-3 py-1.5 text-xs border border-stone-200 text-stone-600 rounded-lg disabled:opacity-50">Adjust</button></div></td>
+                </tr>;
               })}
             </tbody>
           </table>
         </div>
-        <div className="px-5 py-3 border-t border-stone-100 text-xs text-stone-500 flex justify-between">
-          <span>Showing {filtered.length} of {PRODUCTS.length} products</span>
-          <span className="font-display">Beverages — Inventory Management</span>
-        </div>
+        {filtered.length === 0 && <p className="text-center py-10 text-sm text-stone-400">No products found.</p>}
+        <div className="px-5 py-3 border-t border-stone-100 text-xs text-stone-500">Restocks and adjustments are recorded in inventory history.</div>
       </div>
     </div>
   );

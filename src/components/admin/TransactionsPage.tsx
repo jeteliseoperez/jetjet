@@ -1,5 +1,11 @@
-import { useState } from 'react';
-import { TRANSACTIONS } from '../../data';
+import { useMemo, useState } from 'react';
+import type { Order } from '../../types';
+import type { AdminOrder } from '../../lib/database';
+
+interface TransactionsPageProps {
+  orders: AdminOrder[];
+  onUpdateOrderStatus: (orderId: string, status: Order['status']) => Promise<void>;
+}
 
 const STATUS_COLORS: Record<string, string> = {
   Completed: 'bg-green-100 text-green-700',
@@ -8,113 +14,129 @@ const STATUS_COLORS: Record<string, string> = {
   Cancelled: 'bg-red-100 text-red-700',
 };
 
-export default function TransactionsPage() {
+export default function TransactionsPage({ orders, onUpdateOrderStatus }: TransactionsPageProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [paymentFilter, setPaymentFilter] = useState('All');
+  const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
-  const filtered = TRANSACTIONS.filter(t => {
-    const matchSearch = t.id.toLowerCase().includes(search.toLowerCase()) ||
-      t.customerName.toLowerCase().includes(search.toLowerCase()) ||
-      t.productName.toLowerCase().includes(search.toLowerCase());
-    const matchStatus = statusFilter === 'All' || t.status === statusFilter;
-    const matchPayment = paymentFilter === 'All' || t.paymentMethod === paymentFilter;
-    return matchSearch && matchStatus && matchPayment;
-  });
+  const filtered = useMemo(() => orders.filter(order => {
+    const itemNames = order.items.map(item => item.product.name).join(' ');
+    const matchSearch = [order.id, order.customerName, itemNames].some(value => value.toLowerCase().includes(search.toLowerCase()));
+    return matchSearch && (statusFilter === 'All' || order.status === statusFilter) &&
+      (paymentFilter === 'All' || order.paymentMethod === paymentFilter);
+  }), [orders, search, statusFilter, paymentFilter]);
 
-  const totalAmount = filtered.reduce((s, t) => s + t.totalAmount, 0);
+  const completedRevenue = orders.filter(order => order.status !== 'Cancelled').reduce((sum, order) => sum + order.total, 0);
+
+  function exportCsv() {
+    const columns = ['Order ID', 'Customer', 'Contact', 'Products', 'Quantity', 'Subtotal', 'Shipping', 'Total', 'Payment', 'Status', 'Date', 'Address'];
+    const rows = filtered.map(order => [
+      order.id, order.customerName, order.contactNumber,
+      order.items.map(item => item.product.name).join('; '),
+      order.items.reduce((sum, item) => sum + item.quantity, 0),
+      order.subtotal, order.shippingFee, order.total, order.paymentMethod, order.status, order.date, order.deliveryAddress,
+    ]);
+    const csv = [columns, ...rows].map(row => row.map(value => `"${String(value ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'drymunch-orders.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function changeStatus(order: AdminOrder, status: Order['status']) {
+    setUpdatingId(order.databaseId);
+    try {
+      await onUpdateOrderStatus(order.databaseId, status);
+      setSelectedOrder(null);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Unable to update order status.');
+    } finally {
+      setUpdatingId(null);
+    }
+  }
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-stone-900 font-display">Transaction Management</h1>
-          <p className="text-sm text-stone-500 mt-0.5">Beverages — Sales & Orders</p>
-        </div>
-        <button className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition-all flex items-center gap-2 font-display shadow-sm">
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-          </svg>
-          Export CSV
-        </button>
+      <div className="flex items-center justify-between gap-3">
+        <div><h1 className="text-2xl font-bold text-stone-900 font-display">Transaction Management</h1><p className="text-sm text-stone-500 mt-0.5">Orders created by customers through checkout</p></div>
+        <button onClick={exportCsv} className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm font-display">Export CSV</button>
       </div>
 
-      {/* Summary */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total Transactions', value: TRANSACTIONS.length, color: 'text-amber-600' },
-          { label: 'Completed', value: TRANSACTIONS.filter(t => t.status === 'Completed').length, color: 'text-green-600' },
-          { label: 'Processing', value: TRANSACTIONS.filter(t => t.status === 'Processing').length, color: 'text-amber-600' },
-          { label: 'Total Revenue', value: `₱${TRANSACTIONS.filter(t => t.status === 'Completed').reduce((s, t) => s + t.totalAmount, 0).toLocaleString()}`, color: 'text-sky-600' },
-        ].map(s => (
-          <div key={s.label} className="bg-white rounded-2xl border border-stone-200 p-4">
-            <p className="text-xs text-stone-500 font-display uppercase tracking-wide">{s.label}</p>
-            <p className={`text-2xl font-bold font-display mt-1 ${s.color}`}>{s.value}</p>
-          </div>
-        ))}
+          { label: 'Total Orders', value: orders.length, color: 'text-amber-600' },
+          { label: 'Completed', value: orders.filter(order => order.status === 'Completed').length, color: 'text-green-600' },
+          { label: 'Processing', value: orders.filter(order => order.status === 'Processing').length, color: 'text-sky-600' },
+          { label: 'Non-cancelled Sales', value: `₱${completedRevenue.toLocaleString('en-PH', { maximumFractionDigits: 2 })}`, color: 'text-purple-600' },
+        ].map(stat => <div key={stat.label} className="bg-white rounded-2xl border border-stone-200 p-4"><p className="text-xs text-stone-500 uppercase">{stat.label}</p><p className={`text-2xl font-bold font-display mt-1 ${stat.color}`}>{stat.value}</p></div>)}
       </div>
 
       <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
         <div className="px-5 py-4 border-b border-stone-100 flex flex-wrap gap-3">
-          <div className="relative flex-1 min-w-48">
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search transactions..." className="w-full pl-9 pr-4 py-2 border border-stone-200 rounded-xl text-sm focus:border-amber-400 focus:ring-2 focus:ring-amber-100 bg-stone-50" />
-          </div>
-          <div className="flex gap-2 flex-wrap">
-            {['All', 'Completed', 'Processing', 'Cancelled'].map(s => (
-              <button key={s} onClick={() => setStatusFilter(s)} className={`px-3 py-2 rounded-xl text-xs font-medium transition-all ${statusFilter === s ? 'bg-amber-500 text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}`}>{s}</button>
-            ))}
-          </div>
-          <select value={paymentFilter} onChange={e => setPaymentFilter(e.target.value)} className="border border-stone-200 rounded-xl px-3 py-2 text-sm text-stone-700 bg-stone-50">
+          <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search order, customer, or product..." className="flex-1 min-w-56 border border-stone-200 rounded-xl px-4 py-2 text-sm bg-stone-50" />
+          <select value={statusFilter} onChange={event => setStatusFilter(event.target.value)} className="border border-stone-200 rounded-xl px-3 py-2 text-sm bg-stone-50">
+            {['All', 'Pending', 'Processing', 'Completed', 'Cancelled'].map(status => <option key={status}>{status}</option>)}
+          </select>
+          <select value={paymentFilter} onChange={event => setPaymentFilter(event.target.value)} className="border border-stone-200 rounded-xl px-3 py-2 text-sm bg-stone-50">
             <option value="All">All Payments</option>
-            {['GCash', 'Cash on Delivery', 'Credit Card', 'Bank Transfer'].map(p => <option key={p}>{p}</option>)}
+            {['GCash', 'Cash on Delivery', 'Credit Card', 'Bank Transfer'].map(method => <option key={method}>{method}</option>)}
           </select>
         </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-stone-50 border-b border-stone-200">
-              <tr>
-                {['TXN ID', 'Customer', 'Product', 'Qty', 'Total Amount', 'Payment Method', 'Date', 'Status', 'Actions'].map(h => (
-                  <th key={h} className="px-5 py-3 text-left text-xs font-semibold text-stone-500 uppercase tracking-wide font-display">{h}</th>
+        {filtered.length === 0 ? (
+          <div className="text-center py-16 text-stone-400"><p className="text-4xl mb-3">📭</p><p className="font-semibold text-stone-600">No orders found</p><p className="text-sm">Customer purchases will appear here after checkout.</p></div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-stone-50 border-b border-stone-200"><tr>{['Order ID', 'Customer', 'Items', 'Total', 'Payment', 'Date', 'Status', 'Actions'].map(label => <th key={label} className="px-5 py-3 text-left text-xs font-semibold text-stone-500 uppercase">{label}</th>)}</tr></thead>
+              <tbody className="divide-y divide-stone-100">
+                {filtered.map(order => (
+                  <tr key={order.databaseId} className="hover:bg-stone-50">
+                    <td className="px-5 py-4 font-mono text-xs text-amber-600 font-bold">{order.id}</td>
+                    <td className="px-5 py-4"><p className="font-medium text-stone-800">{order.customerName}</p><p className="text-xs text-stone-400">{order.contactNumber}</p></td>
+                    <td className="px-5 py-4 text-stone-600">{order.items.reduce((sum, item) => sum + item.quantity, 0)} unit(s)</td>
+                    <td className="px-5 py-4 font-bold text-stone-800">₱{order.total.toFixed(2)}</td>
+                    <td className="px-5 py-4 text-xs text-stone-500">{order.paymentMethod}</td>
+                    <td className="px-5 py-4 text-xs text-stone-500">{order.date}</td>
+                    <td className="px-5 py-4"><span className={`text-xs font-medium px-2 py-1 rounded-full ${STATUS_COLORS[order.status]}`}>{order.status}</span></td>
+                    <td className="px-5 py-4"><button onClick={() => setSelectedOrder(order)} className="px-3 py-1.5 text-xs font-medium text-amber-600 border border-amber-300 rounded-lg hover:bg-amber-50">View / Update</button></td>
+                  </tr>
                 ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
-              {filtered.map(t => (
-                <tr key={t.id} className="hover:bg-stone-50 transition-colors">
-                  <td className="px-5 py-4"><span className="font-mono text-xs text-amber-600 font-bold">{t.id}</span></td>
-                  <td className="px-5 py-4 font-display font-medium text-stone-800">{t.customerName}</td>
-                  <td className="px-5 py-4 text-stone-600 text-xs">{t.productName}</td>
-                  <td className="px-5 py-4 font-mono text-stone-600">{t.quantity}</td>
-                  <td className="px-5 py-4 font-bold text-stone-800 font-display">₱{t.totalAmount.toFixed(2)}</td>
-                  <td className="px-5 py-4 text-stone-500 text-xs">{t.paymentMethod}</td>
-                  <td className="px-5 py-4 text-stone-500 text-xs">{t.date}</td>
-                  <td className="px-5 py-4">
-                    <span className={`text-xs font-medium px-2 py-1 rounded-full font-display ${STATUS_COLORS[t.status]}`}>{t.status}</span>
-                  </td>
-                  <td className="px-5 py-4">
-                    <button className="px-3 py-1.5 text-xs font-medium text-amber-600 border border-amber-300 rounded-lg hover:bg-amber-50 transition-colors font-display">View</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot className="bg-amber-50 border-t-2 border-amber-100">
-              <tr>
-                <td colSpan={4} className="px-5 py-3 font-bold text-stone-700 font-display text-sm">Total ({filtered.length} records)</td>
-                <td className="px-5 py-3 font-bold text-amber-600 font-display">₱{totalAmount.toFixed(2)}</td>
-                <td colSpan={4} />
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-        <div className="px-5 py-3 border-t border-stone-100 text-xs text-stone-500 flex justify-between">
-          <span>Showing {filtered.length} of {TRANSACTIONS.length} transactions</span>
-          <span className="font-display">Beverages — Transaction Management</span>
-        </div>
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="px-5 py-3 border-t border-stone-100 text-xs text-stone-500">Showing {filtered.length} of {orders.length} saved orders</div>
       </div>
+
+      {selectedOrder && (
+        <div className="fixed inset-0 z-50 bg-black/40 p-4 flex items-center justify-center" onClick={() => setSelectedOrder(null)}>
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6" onClick={event => event.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3 mb-4"><div><p className="text-xs text-stone-400">Order details</p><h2 className="text-xl font-bold text-amber-600">{selectedOrder.id}</h2></div><button onClick={() => setSelectedOrder(null)} className="text-stone-400 hover:text-stone-700 text-xl" aria-label="Close">×</button></div>
+            <div className="grid grid-cols-2 gap-3 text-sm mb-4">
+              <div><p className="text-xs text-stone-400">Customer</p><p className="font-medium">{selectedOrder.customerName}</p></div>
+              <div><p className="text-xs text-stone-400">Contact</p><p className="font-medium">{selectedOrder.contactNumber || '—'}</p></div>
+              <div><p className="text-xs text-stone-400">Payment method</p><p className="font-medium">{selectedOrder.paymentMethod}</p></div>
+              <div><p className="text-xs text-stone-400">Order date</p><p className="font-medium">{selectedOrder.date}</p></div>
+            </div>
+            <div className="border-y border-stone-100 py-3 space-y-2">
+              {selectedOrder.items.map((item, index) => <div key={`${item.product.id}-${index}`} className="flex justify-between text-sm gap-3"><span>{item.product.name} × {item.quantity}</span><span className="font-semibold">₱{(item.product.price * item.quantity).toFixed(2)}</span></div>)}
+              <div className="flex justify-between text-sm pt-2"><span>Subtotal</span><span>₱{selectedOrder.subtotal.toFixed(2)}</span></div>
+              <div className="flex justify-between text-sm"><span>Shipping</span><span>₱{selectedOrder.shippingFee.toFixed(2)}</span></div>
+              <div className="flex justify-between font-bold text-amber-600"><span>Total</span><span>₱{selectedOrder.total.toFixed(2)}</span></div>
+            </div>
+            <div className="py-3"><p className="text-xs text-stone-400">Delivery address</p><p className="text-sm">{selectedOrder.deliveryAddress}</p></div>
+            <label className="block text-xs font-semibold text-stone-500 uppercase mb-2">Update order status</label>
+            <select value={selectedOrder.status} disabled={updatingId === selectedOrder.databaseId} onChange={event => changeStatus(selectedOrder, event.target.value as Order['status'])} className="w-full border border-stone-200 rounded-xl p-3 text-sm">
+              {['Pending', 'Processing', 'Completed', 'Cancelled'].map(status => <option key={status}>{status}</option>)}
+            </select>
+            {updatingId === selectedOrder.databaseId && <p className="text-xs text-stone-400 mt-2">Saving status…</p>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

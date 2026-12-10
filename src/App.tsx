@@ -258,7 +258,7 @@ export default function App() {
 
     return (
       <>
-        <AdminLayout currentView={currentView} onNavigate={navigate} onShowLogout={() => setState(s => ({ ...s, showLogoutModal: true }))}>
+        <AdminLayout currentView={currentView} onNavigate={navigate} onShowLogout={() => setState(s => ({ ...s, showLogoutModal: true }))} profileName={profile?.name || ''} profileRole={profile?.role || 'admin'}>
           {adminContent}
         </AdminLayout>
         {showLogoutModal && <LogoutModal onConfirm={handleLogout} onCancel={() => setState(s => ({ ...s, showLogoutModal: false }))} />}

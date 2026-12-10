@@ -18,7 +18,7 @@ const statusColors: Record<string, string> = {
 };
 
 export default function DashboardPage({ products, orders, onNavigate }: DashboardPageProps) {
-  const totalSales = orders.filter(order => order.status !== 'Cancelled').reduce((sum, order) => sum + order.total, 0);
+  const totalSales = orders.filter(order => order.status === 'Completed' && order.paymentStatus === 'Paid').reduce((sum, order) => sum + order.total, 0);
   const totalUnits = products.reduce((sum, product) => sum + product.stock, 0);
   const lowStock = products.filter(product => product.stock <= product.reorderLevel).length;
   const monthly = Array.from({ length: 6 }, (_, index) => {
@@ -28,7 +28,7 @@ export default function DashboardPage({ products, orders, onNavigate }: Dashboar
     const key = date.toISOString().slice(0, 7);
     return {
       month: date.toLocaleString('en', { month: 'short' }),
-      sales: orders.filter(order => order.date.startsWith(key) && order.status !== 'Cancelled')
+      sales: orders.filter(order => order.date.startsWith(key) && order.status === 'Completed' && order.paymentStatus === 'Paid')
         .reduce((sum, order) => sum + order.total, 0),
     };
   });

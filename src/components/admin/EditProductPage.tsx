@@ -16,7 +16,7 @@ interface EditProductPageProps {
 const inputClass = 'w-full border border-stone-200 rounded-xl px-4 py-2.5 text-sm focus:border-amber-400 focus:ring-2 focus:ring-amber-100';
 
 export default function EditProductPage({ product, onNavigate, onSave }: EditProductPageProps) {
-  const [form,setForm]=useState(()=>({name:product?.name||'',category:product?.category||'Regular',reorderLevel:String(product?.reorderLevel??0),description:product?.description||'',imageUrl:product?.image||'',status:product?.status||'Active'}));
+  const [form,setForm]=useState(()=>({name:product?.name||'',category:product?.category||'Fruit Juice',reorderLevel:String(product?.reorderLevel??0),description:product?.description||'',imageUrl:product?.image||'',status:product?.status||'Active'}));
   const [variants,setVariants]=useState<VariantForm[]>(()=>product?.variants?.map(variant=>({id:variant.id,label:variant.label,weightGrams:variant.weightGrams===null?'':String(variant.weightGrams),price:String(variant.price),stock:String(variant.stock)}) ) || []);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState('');
@@ -51,7 +51,7 @@ export default function EditProductPage({ product, onNavigate, onSave }: EditPro
         <div className="bg-white rounded-2xl border border-stone-200 p-6"><h2 className="font-bold text-stone-800 mb-4">Product Information</h2><div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Product ID</label><input value={selectedProduct.id} readOnly className={`${inputClass} bg-stone-50`} /></div>
           <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Product Name *</label><input value={form.name} onChange={event=>updateForm('name',event.target.value)} required className={inputClass} /></div>
-          <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Category</label><select value={form.category} onChange={event=>updateForm('category',event.target.value)} className={inputClass}>{['Regular','Premium','Bundle'].map(value=><option key={value}>{value}</option>)}</select></div>
+          <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Category</label><select value={form.category} onChange={event=>updateForm('category',event.target.value)} className={inputClass}>{['Fruit Juice','Lemonade','Iced Tea','Mixed Drinks'].map(value=><option key={value}>{value}</option>)}</select></div>
           <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Status</label><select value={form.status} onChange={event=>updateForm('status',event.target.value)} className={inputClass}><option>Active</option><option>Inactive</option></select></div>
           <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Reorder Alert Level</label><input type="number" min="0" step="1" value={form.reorderLevel} onChange={event=>updateForm('reorderLevel',event.target.value)} className={inputClass} /></div>
           <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Product Image URL</label><input type="url" value={form.imageUrl} onChange={event=>updateForm('imageUrl',event.target.value)} className={inputClass} /></div>

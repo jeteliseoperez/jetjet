@@ -349,6 +349,105 @@ $$;
 revoke all on function public.place_customer_order(jsonb,text,text,text,text) from public, anon;
 grant execute on function public.place_customer_order(jsonb,text,text,text,text) to authenticated;
 
+create or replace function public.admin_update_order_status(
+  p_order_id uuid,
+  p_status public.order_status
+)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $
+declare
+  v_uid uuid := auth.uid();
+  v_old_status public.order_status;
+  v_item record;
+  v_product_id uuid;
+  v_updated integer;
+begin
+  if v_uid is null or not (select private.current_user_is_staff()) then
+    raise exception 'Only signed-in staff can update orders.';
+  end if;
+
+  select status into v_old_status
+  from public.orders
+  where id = p_order_id
+  for update;
+
+  if not found then raise exception 'Order not found.'; end if;
+  if v_old_status = p_status then return; end if;
+
+  if p_status = 'cancelled' and v_old_status <> 'cancelled' then
+    for v_item in
+      select variant_id, quantity, product_name, variant_label
+      from public.order_items
+      where order_id = p_order_id
+    loop
+      if v_item.variant_id is null then continue; end if;
+
+      update public.product_variants
+      set stock = stock + v_item.quantity
+      where id = v_item.variant_id
+      returning product_id into v_product_id;
+
+      get diagnostics v_updated = row_count;
+      if v_updated > 0 then
+        insert into public.inventory_movements(
+          product_id, quantity_change, movement_type, note, created_by
+        ) values (
+          v_product_id,
+          v_item.quantity,
+          'return',
+          'Cancelled order — ' || coalesce(v_item.product_name,'Product') || ' — ' || coalesce(v_item.variant_label,'Pack'),
+          v_uid
+        );
+      end if;
+    end loop;
+
+  elsif v_old_status = 'cancelled' and p_status <> 'cancelled' then
+    for v_item in
+      select variant_id, quantity, product_name, variant_label
+      from public.order_items
+      where order_id = p_order_id
+    loop
+      if v_item.variant_id is null then
+        raise exception 'This older order has no saved pack reference and cannot be reopened automatically.';
+      end if;
+
+      update public.product_variants
+      set stock = stock - v_item.quantity
+      where id = v_item.variant_id
+        and stock >= v_item.quantity
+      returning product_id into v_product_id;
+
+      get diagnostics v_updated = row_count;
+      if v_updated = 0 then
+        raise exception 'Not enough stock to reopen order: % — %.',
+          coalesce(v_item.product_name,'Product'),
+          coalesce(v_item.variant_label,'Pack');
+      end if;
+
+      insert into public.inventory_movements(
+        product_id, quantity_change, movement_type, note, created_by
+      ) values (
+        v_product_id,
+        -v_item.quantity,
+        'sale',
+        'Reopened order — ' || coalesce(v_item.product_name,'Product') || ' — ' || coalesce(v_item.variant_label,'Pack'),
+        v_uid
+      );
+    end loop;
+  end if;
+
+  update public.orders
+  set status = p_status
+  where id = p_order_id;
+end;
+$;
+
+revoke all on function public.admin_update_order_status(uuid,public.order_status) from public, anon;
+grant execute on function public.admin_update_order_status(uuid,public.order_status) to authenticated;
+
 create or replace function public.admin_update_account_access(
   p_user_id uuid,
   p_role public.app_role,

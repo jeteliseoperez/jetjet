@@ -1,4 +1,4 @@
-import type { Product, ProductVariant } from './types';
+import type { Product, ProductVariant } from '../types';
 
 import { supabase } from './supabase';
 import type { CartItem, Order } from '../types';

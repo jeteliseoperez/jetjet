@@ -1,7 +1,7 @@
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
-import type { View, Product, Order } from '../../types';
+import type { View, Product } from '../../types';
 import type { AdminOrder } from '../../lib/database';
 
 interface DashboardPageProps {

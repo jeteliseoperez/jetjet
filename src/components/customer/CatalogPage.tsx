@@ -15,7 +15,7 @@ export default function CatalogPage({ products, onNavigate, onSelectProduct, onA
   const [sortBy, setSortBy] = useState('default');
   const [addedId, setAddedId] = useState<string | null>(null);
 
-  const categories = ['All', 'Premium', 'Regular', 'Bundle'];
+  const categories = ['All', ...Array.from(new Set(products.map(product => product.category).filter(Boolean))).sort()];
 
   const filtered = products
     .filter(p => {
@@ -123,8 +123,8 @@ export default function CatalogPage({ products, onNavigate, onSelectProduct, onA
                 )}
                 <div className="absolute top-3 left-3 flex gap-2">
                   <span className={`text-xs font-medium px-2 py-1 rounded-full font-display ${
-                    product.category === 'Premium' ? 'bg-amber-100 text-amber-800' :
-                    product.category === 'Bundle' ? 'bg-orange-100 text-orange-700' :
+                    product.category === 'Fruit Juice' ? 'bg-amber-100 text-amber-800' :
+                    product.category === 'Mixed Drinks' ? 'bg-orange-100 text-orange-700' :
                     'bg-stone-100 text-stone-700'
                   }`}>{product.category}</span>
                   {product.status === 'Low Stock' && (

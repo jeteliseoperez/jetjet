@@ -234,14 +234,11 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
           )}
 
           {!isSignUp && (
-            <div className="flex items-center justify-between">
+            <div className="flex items-center">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" className="accent-amber-500" />
                 <span className="text-xs text-stone-500">Remember me</span>
               </label>
-              <button type="button" className="text-xs text-amber-600 hover:text-amber-700 font-medium">
-                Forgot password?
-              </button>
             </div>
           )}
 

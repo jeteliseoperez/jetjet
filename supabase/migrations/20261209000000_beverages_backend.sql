@@ -231,3 +231,56 @@ insert into public.products(sku,name,description,image_url,category,price,stock,
 ('PRD-B006','Lemon Iced Tea','A crisp black tea infusion brightened with lemon and lightly sweetened for an easy, refreshing drink. Best served chilled over ice.','https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=600&h=600&fit=crop&auto=format','Regular',55,220,45,'active'),
 ('PRD-B007','Bottled Water','Clean, purified drinking water in a convenient sealed bottle. A dependable everyday refreshment for home, work, travel, and events.','https://images.unsplash.com/photo-1616118132534-381148898bb4?w=600&h=600&fit=crop&auto=format','Regular',25,300,60,'active'),
 ('PRD-B008','Powdered Fruit Drink','A convenient tropical fruit drink mix that dissolves quickly in cold water. Each pack makes a flavorful pitcher that is ideal for sharing.','https://images.unsplash.com/photo-1732901379250-03be48f04241?w=600&h=600&fit=crop&auto=format','Bundle',45,140,35,'active');
+
+
+-- Atomic inventory adjustment used by the admin inventory screen.
+create or replace function public.adjust_product_stock(
+  p_product_id uuid,
+  p_quantity_change integer,
+  p_movement_type text,
+  p_note text default null
+)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_new_stock integer;
+  v_uid uuid := auth.uid();
+  v_updated integer;
+begin
+  if v_uid is null then
+    raise exception 'Sign in before changing inventory.';
+  end if;
+  if p_quantity_change = 0 then
+    raise exception 'A stock change cannot be zero.';
+  end if;
+  if p_movement_type not in ('restock', 'adjustment') then
+    raise exception 'Invalid inventory movement type.';
+  end if;
+  if p_movement_type = 'restock' and p_quantity_change < 0 then
+    raise exception 'A restock quantity must be positive.';
+  end if;
+
+  update public.products
+  set stock = stock + p_quantity_change
+  where id = p_product_id
+    and stock + p_quantity_change >= 0
+  returning stock into v_new_stock;
+
+  get diagnostics v_updated = row_count;
+  if v_updated = 0 then
+    raise exception 'Product not found or the adjustment would make stock negative.';
+  end if;
+
+  insert into public.inventory_movements(
+    product_id, quantity_change, movement_type, note, created_by
+  ) values (
+    p_product_id, p_quantity_change, p_movement_type, nullif(trim(p_note), ''), v_uid
+  );
+end;
+$$;
+
+revoke all on function public.adjust_product_stock(uuid, integer, text, text) from public, anon;
+grant execute on function public.adjust_product_stock(uuid, integer, text, text) to authenticated;

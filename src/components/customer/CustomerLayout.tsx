@@ -6,9 +6,10 @@ interface CustomerLayoutProps {
   onNavigate: (view: View) => void;
   onLogout: () => void;
   cartItems: CartItem[];
+  profileName?: string;
 }
 
-export default function CustomerLayout({ children, currentView, onNavigate, onLogout, cartItems }: CustomerLayoutProps) {
+export default function CustomerLayout({ children, currentView, onNavigate, onLogout, cartItems, profileName = '' }: CustomerLayoutProps) {
   const totalCartItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   const navLinks: { label: string; view: View }[] = [
@@ -78,9 +79,9 @@ export default function CustomerLayout({ children, currentView, onNavigate, onLo
               className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-stone-700 hover:bg-stone-50 transition-all border border-stone-200"
             >
               <div className="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center">
-                <span className="text-white text-xs font-bold">M</span>
+                <span className="text-white text-xs font-bold">{profileName ? profileName.trim().charAt(0).toUpperCase() : "U"}</span>
               </div>
-              <span className="font-medium hidden md:inline">Maria</span>
+              <span className="font-medium hidden md:inline">{profileName || "My Account"}</span>
             </button>
             <button
               onClick={onLogout}

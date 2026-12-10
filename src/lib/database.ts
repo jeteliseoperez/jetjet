@@ -1,5 +1,7 @@
+import type { Product, ProductVariant } from './types';
+
 import { supabase } from './supabase';
-import type { Product, CartItem, Order } from '../types';
+import type { CartItem, Order } from '../types';
 
 export interface AppProfile {
   id: string;
@@ -21,12 +23,37 @@ export interface AdminOrder extends Order {
   shippingFee: number;
 }
 
+export interface AdminCustomer extends AppProfile {
+  totalOrders: number;
+  totalSpending: number;
+}
+
 function requireSupabase() {
   if (!supabase) throw new Error('Supabase is not configured. Check your .env file.');
   return supabase;
 }
 
+function mapVariant(row: any): ProductVariant {
+  return {
+    id: row.id,
+    label: row.label,
+    weightGrams: row.weight_grams === null ? null : Number(row.weight_grams),
+    price: Number(row.price),
+    stock: Number(row.stock || 0),
+    isActive: Boolean(row.is_active),
+  };
+}
+
 function mapProduct(row: any): Product {
+  const variants = (row.product_variants || [])
+    .filter((variant: any) => variant.is_active)
+    .map(mapVariant)
+    .sort((a: ProductVariant, b: ProductVariant) => {
+      if (a.weightGrams === null && b.weightGrams === null) return a.price - b.price;
+      if (a.weightGrams === null) return -1;
+      if (b.weightGrams === null) return 1;
+      return a.weightGrams - b.weightGrams;
+    });
   return {
     id: row.sku || row.id,
     databaseId: row.id,
@@ -34,29 +61,39 @@ function mapProduct(row: any): Product {
     image: row.image_url || '',
     description: row.description || '',
     category: row.category || 'Regular',
-    price: Number(row.price),
-    stock: Number(row.stock || 0),
-    status: row.status === 'inactive' ? 'Inactive' : row.stock <= row.reorder_level ? 'Low Stock' : 'Active',
+    price: variants.length ? Math.min(...variants.map((variant: ProductVariant) => variant.price)) : Number(row.price || 0),
+    stock: variants.length ? variants.reduce((sum: number, variant: ProductVariant) => sum + variant.stock, 0) : Number(row.stock || 0),
+    status: row.status === 'inactive' ? 'Inactive' : Number(row.stock || 0) <= Number(row.reorder_level || 0) ? 'Low Stock' : 'Active',
     reorderLevel: Number(row.reorder_level || 0),
     lastUpdated: row.updated_at?.slice(0, 10) || '',
+    variants,
   };
 }
 
 function mapOrderItem(item: any): CartItem {
+  const variant: ProductVariant = {
+    id: item.variant_id || '',
+    label: item.variant_label || 'Standard unit',
+    weightGrams: item.weight_grams === null ? null : item.weight_grams === undefined ? null : Number(item.weight_grams),
+    price: Number(item.unit_price),
+    stock: 0,
+    isActive: true,
+  };
   const product: Product = {
-    id: item.product_id || item.id,
+    id: item.product_id || item.product_name,
     databaseId: item.product_id || undefined,
     name: item.product_name,
-    image: item.image_url || '',
+    image: '',
     description: '',
-    category: item.category || 'Regular',
+    category: 'Regular',
     price: Number(item.unit_price),
     stock: 0,
     status: 'Active',
     reorderLevel: 0,
     lastUpdated: '',
+    variants: [variant],
   };
-  return { product, quantity: Number(item.quantity) };
+  return { product, variant, quantity: Number(item.quantity) };
 }
 
 function displayOrderStatus(status: string): Order['status'] {
@@ -67,9 +104,29 @@ function displayOrderStatus(status: string): Order['status'] {
   return 'Pending';
 }
 
+function localDate(value: string) {
+  return new Date(value).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' });
+}
+
+function mapProfile(row: any): AppProfile {
+  return {
+    id: row.id,
+    name: row.full_name || '',
+    email: row.email || '',
+    phone: row.phone || '',
+    address: row.address || '',
+    role: row.role,
+    isActive: row.is_active,
+    createdAt: row.created_at,
+  };
+}
+
 export async function fetchProducts(): Promise<Product[]> {
   const client = requireSupabase();
-  const { data, error } = await client.from('products').select('*').order('created_at');
+  const { data, error } = await client
+    .from('products')
+    .select('*, product_variants(*)')
+    .order('created_at');
   if (error) throw error;
   return (data ?? []).map(mapProduct);
 }
@@ -78,26 +135,14 @@ export async function fetchCurrentProfile(): Promise<AppProfile | null> {
   const client = requireSupabase();
   const { data: authData, error: authError } = await client.auth.getUser();
   if (authError) throw authError;
-  const user = authData.user;
-  if (!user) return null;
-
+  if (!authData.user) return null;
   const { data, error } = await client
     .from('profiles')
-    .select('id,full_name,phone,address,role,is_active,created_at')
-    .eq('id', user.id)
+    .select('id,full_name,email,phone,address,role,is_active,created_at')
+    .eq('id', authData.user.id)
     .single();
   if (error) throw error;
-
-  return {
-    id: data.id,
-    name: data.full_name || '',
-    email: user.email || '',
-    phone: data.phone || '',
-    address: data.address || '',
-    role: data.role,
-    isActive: data.is_active,
-    createdAt: data.created_at,
-  };
+  return mapProfile({ ...data, email: data.email || authData.user.email });
 }
 
 export async function saveCurrentProfile(details: { name: string; phone: string; address: string }) {
@@ -146,10 +191,7 @@ export async function signUpCustomer(details: {
     email: details.email.trim(),
     password: details.password,
     options: {
-      data: {
-        full_name: details.fullName.trim(),
-        phone: details.phone.trim() || null,
-      },
+      data: { full_name: details.fullName.trim(), phone: details.phone.trim() || null },
     },
   });
   if (error) throw error;
@@ -158,17 +200,19 @@ export async function signUpCustomer(details: {
 }
 
 export async function submitOrder(
-  cart: Product[],
-  quantities: number[],
+  cart: CartItem[],
   details: { name: string; contact: string; address: string; paymentMethod: string },
 ) {
   const client = requireSupabase();
   if (!cart.length) throw new Error('Your cart is empty.');
-  const items = cart.map((product, index) => ({
-    product_id: product.databaseId,
-    quantity: quantities[index],
+  const items = cart.map(item => ({
+    product_id: item.product.databaseId,
+    variant_id: item.variant?.id,
+    quantity: item.quantity,
   }));
-  if (items.some(item => !item.product_id)) throw new Error('A cart item is missing its database product ID. Refresh the catalog and try again.');
+  if (items.some(item => !item.product_id || !item.variant_id)) {
+    throw new Error('A cart option is missing. Remove it and select the package size again.');
+  }
   const { data, error } = await client.rpc('place_customer_order', {
     p_items: items,
     p_payment_method: details.paymentMethod,
@@ -196,7 +240,7 @@ export async function fetchMyOrders(): Promise<Order[]> {
 
   const { data: items, error: itemsError } = await client
     .from('order_items')
-    .select('id,order_id,product_id,product_name,unit_price,quantity')
+    .select('id,order_id,product_id,product_name,variant_id,variant_label,weight_grams,unit_price,quantity')
     .in('order_id', rows.map(row => row.id));
   if (itemsError) throw itemsError;
 
@@ -204,7 +248,7 @@ export async function fetchMyOrders(): Promise<Order[]> {
     id: row.order_number,
     items: (items || []).filter(item => item.order_id === row.id).map(mapOrderItem),
     total: Number(row.total),
-    date: row.created_at.slice(0, 10),
+    date: localDate(row.created_at),
     status: displayOrderStatus(row.status),
     paymentMethod: row.payment_method,
     deliveryAddress: row.delivery_address,
@@ -223,8 +267,8 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
   const customerIds = [...new Set(rows.map(row => row.customer_id))];
   const orderIds = rows.map(row => row.id);
   const [profilesResult, itemsResult] = await Promise.all([
-    client.from('profiles').select('id,full_name,phone').in('id', customerIds),
-    client.from('order_items').select('id,order_id,product_id,product_name,unit_price,quantity').in('order_id', orderIds),
+    client.from('profiles').select('id,full_name,email,phone').in('id', customerIds),
+    client.from('order_items').select('id,order_id,product_id,product_name,variant_id,variant_label,weight_grams,unit_price,quantity').in('order_id', orderIds),
   ]);
   if (profilesResult.error) throw profilesResult.error;
   if (itemsResult.error) throw itemsResult.error;
@@ -232,23 +276,75 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
   const profiles = profilesResult.data || [];
   const items = itemsResult.data || [];
   return rows.map(row => {
-    const profile = profiles.find(item => item.id === row.customer_id);
+    const customer = profiles.find(item => item.id === row.customer_id);
     return {
       databaseId: row.id,
       id: row.order_number,
       customerId: row.customer_id,
-      customerName: profile?.full_name || 'Customer',
-      contactNumber: row.contact_number || profile?.phone || '',
+      customerName: customer?.full_name || 'Customer',
+      contactNumber: row.contact_number || customer?.phone || '',
       items: items.filter(item => item.order_id === row.id).map(mapOrderItem),
       subtotal: Number(row.subtotal),
       shippingFee: Number(row.shipping_fee),
       total: Number(row.total),
-      date: row.created_at.slice(0, 10),
+      date: localDate(row.created_at),
       status: displayOrderStatus(row.status),
       paymentMethod: row.payment_method,
       deliveryAddress: row.delivery_address,
     };
   });
+}
+
+export async function fetchAdminCustomers(): Promise<AdminCustomer[]> {
+  const client = requireSupabase();
+  const [profilesResult, ordersResult] = await Promise.all([
+    client.from('profiles').select('id,full_name,email,phone,address,role,is_active,created_at').eq('role','customer').order('created_at',{ascending:false}),
+    client.from('orders').select('customer_id,total,status'),
+  ]);
+  if (profilesResult.error) throw profilesResult.error;
+  if (ordersResult.error) throw ordersResult.error;
+  return (profilesResult.data || []).map(row => {
+    const customerOrders = (ordersResult.data || []).filter(order => order.customer_id === row.id);
+    const mapped = mapProfile(row);
+    return {
+      ...mapped,
+      totalOrders: customerOrders.length,
+      totalSpending: customerOrders.filter(order => order.status !== 'cancelled').reduce((sum, order) => sum + Number(order.total), 0),
+    };
+  });
+}
+
+export async function fetchAdminStaff(): Promise<AppProfile[]> {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from('profiles')
+    .select('id,full_name,email,phone,address,role,is_active,created_at')
+    .in('role', ['admin','manager','staff'])
+    .order('created_at',{ascending:false});
+  if (error) throw error;
+  return (data || []).map(mapProfile);
+}
+
+export async function saveAdminCustomer(details: { id: string; name: string; phone: string; address: string }) {
+  const client = requireSupabase();
+  const { error } = await client.from('profiles').update({
+    full_name: details.name.trim(),
+    phone: details.phone.trim() || null,
+    address: details.address.trim() || null,
+  }).eq('id', details.id);
+  if (error) throw error;
+  return fetchAdminCustomers();
+}
+
+export async function updateAccountAccess(userId: string, role: string, isActive: boolean) {
+  const client = requireSupabase();
+  const { error } = await client.rpc('admin_update_account_access', {
+    p_user_id: userId,
+    p_role: role,
+    p_is_active: isActive,
+  });
+  if (error) throw error;
+  return Promise.all([fetchAdminCustomers(), fetchAdminStaff()]);
 }
 
 export async function saveProduct(details: {
@@ -262,25 +358,28 @@ export async function saveProduct(details: {
   description: string;
   imageUrl?: string;
   status: 'Active' | 'Inactive' | 'Low Stock';
+  variants: Array<{ id?: string; label: string; weightGrams: number | null; price: number; stock: number; isActive?: boolean }>;
 }) {
   const client = requireSupabase();
-  const payload = {
-    name: details.name.trim(),
-    category: details.category,
-    price: details.price,
-    stock: details.stock,
-    reorder_level: details.reorderLevel,
-    description: details.description.trim(),
-    image_url: details.imageUrl?.trim() || null,
-    status: details.status === 'Inactive' ? 'inactive' : 'active',
-  };
-  const query = details.databaseId
-    ? client.from('products').update(payload).eq('id', details.databaseId)
-    : client.from('products').insert({
-        ...payload,
-        sku: details.sku || `PRD-B${Date.now().toString().slice(-6)}`,
-      });
-  const { error } = await query;
+  const variants = details.variants.map(variant => ({
+    ...(variant.id ? { id: variant.id } : {}),
+    label: variant.label,
+    weight_grams: variant.weightGrams,
+    price: variant.price,
+    stock: variant.stock,
+    is_active: variant.isActive !== false,
+  }));
+  const { error } = await client.rpc('save_product_with_variants', {
+    p_product_id: details.databaseId || null,
+    p_sku: details.sku || `SKU-${Date.now().toString().slice(-8)}`,
+    p_name: details.name.trim(),
+    p_description: details.description.trim(),
+    p_image_url: details.imageUrl?.trim() || null,
+    p_category: details.category,
+    p_reorder_level: details.reorderLevel,
+    p_status: details.status === 'Inactive' ? 'inactive' : 'active',
+    p_variants: variants,
+  });
   if (error) throw error;
   return fetchProducts();
 }
@@ -293,14 +392,14 @@ export async function deactivateProduct(databaseId: string) {
 }
 
 export async function adjustProductStock(
-  databaseId: string,
+  variantId: string,
   quantityChange: number,
   movementType: 'restock' | 'adjustment',
   note: string,
 ) {
   const client = requireSupabase();
-  const { error } = await client.rpc('adjust_product_stock', {
-    p_product_id: databaseId,
+  const { error } = await client.rpc('adjust_product_variant_stock', {
+    p_variant_id: variantId,
     p_quantity_change: quantityChange,
     p_movement_type: movementType,
     p_note: note || null,
@@ -311,8 +410,7 @@ export async function adjustProductStock(
 
 export async function updateOrderStatus(databaseId: string, status: Order['status']) {
   const client = requireSupabase();
-  const dbStatus = status.toLowerCase();
-  const { error } = await client.from('orders').update({ status: dbStatus }).eq('id', databaseId);
+  const { error } = await client.from('orders').update({ status: status.toLowerCase() }).eq('id', databaseId);
   if (error) throw error;
   return fetchAdminOrders();
 }

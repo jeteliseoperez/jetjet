@@ -45,7 +45,7 @@ export default function ReportsPage({products,orders,customers}:ReportsPageProps
     const day=orderDay(order);
     return day && day>=fromDate && day<=toDate;
   });
-  const completedOrders=periodOrders.filter(order=>order.status==='Completed');
+  const completedOrders=periodOrders.filter(order=>order.status==='Completed' && order.paymentStatus==='Paid');
   const revenue=completedOrders.reduce((sum,order)=>sum+order.total,0);
   const averageOrder=completedOrders.length?revenue/completedOrders.length:0;
 
@@ -57,7 +57,7 @@ export default function ReportsPage({products,orders,customers}:ReportsPageProps
   const monthlySales=useMemo(()=>Array.from({length:6},(_,index)=>{
     const date=new Date(`${today}T12:00:00`);date.setDate(1);date.setMonth(date.getMonth()-(5-index));
     const monthKey=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
-    return {month:date.toLocaleString('en',{month:'short'}),revenue:orders.filter(order=>orderDay(order).startsWith(monthKey)&&order.status==='Completed').reduce((sum,order)=>sum+order.total,0)};
+    return {month:date.toLocaleString('en',{month:'short'}),revenue:orders.filter(order=>orderDay(order).startsWith(monthKey)&&order.status==='Completed'&&order.paymentStatus==='Paid').reduce((sum,order)=>sum+order.total,0)};
   }),[orders,today]);
 
   const inventoryTotal=products.reduce((sum,product)=>sum+product.stock,0);

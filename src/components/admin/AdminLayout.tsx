@@ -5,6 +5,8 @@ interface AdminLayoutProps {
   currentView: View;
   onNavigate: (view: View) => void;
   onShowLogout: () => void;
+  profileName?: string;
+  profileRole?: string;
 }
 
 const NAV_ITEMS: { label: string; view: View; icon: React.ReactNode; section?: string }[] = [
@@ -77,7 +79,8 @@ const BOTTOM_NAV: { label: string; view: View; icon: React.ReactNode }[] = [
   },
 ];
 
-export default function AdminLayout({ children, currentView, onNavigate, onShowLogout }: AdminLayoutProps) {
+export default function AdminLayout({ children, currentView, onNavigate, onShowLogout, profileName = '', profileRole = 'admin' }: AdminLayoutProps) {
+  const today = new Date().toLocaleDateString('en-PH', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' });
   return (
     <div className="flex h-screen overflow-hidden bg-stone-50">
       {/* Sidebar */}
@@ -156,18 +159,18 @@ export default function AdminLayout({ children, currentView, onNavigate, onShowL
             <p className="text-xs text-stone-400">Drymunch Multi-Organization System</p>
           </div>
           <div className="flex items-center gap-3">
-            <span className="text-xs text-stone-400">Mon, Sep 28, 2026</span>
+            <span className="text-xs text-stone-400">{today}</span>
             <div className="w-px h-4 bg-stone-200" />
             <button
               onClick={() => onNavigate('admin-profile')}
               className="flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-stone-50 transition-colors"
             >
               <div className="w-7 h-7 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center">
-                <span className="text-white text-xs font-bold font-display">JP</span>
+                <span className="text-white text-xs font-bold font-display">{profileName.trim().charAt(0).toUpperCase() || "A"}</span>
               </div>
               <div className="text-left">
-                <p className="text-xs font-semibold text-stone-800 font-display">Jet Perez</p>
-                <p className="text-xs text-stone-400">Admin</p>
+                <p className="text-xs font-semibold text-stone-800 font-display">{profileName || "Administrator"}</p>
+                <p className="text-xs text-stone-400 capitalize">{profileRole}</p>
               </div>
             </button>
           </div>

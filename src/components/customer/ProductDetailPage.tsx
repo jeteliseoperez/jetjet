@@ -59,7 +59,7 @@ export default function ProductDetailPage({ product, onNavigate, onAddToCart }: 
           <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 mb-6"><p className="text-stone-700 text-sm leading-relaxed">{product.description}</p></div>
 
           <div className="bg-white rounded-xl border border-stone-200 p-4 mb-5">
-            <label className="block text-sm font-semibold text-stone-800 font-display mb-2">Choose pack / size</label>
+            <label className="block text-sm font-semibold text-stone-800 font-display mb-2">Choose pack / sachet</label>
             <select value={selectedVariant?.id || ''} onChange={event => { setSelectedVariantId(event.target.value); setQty(1); }} className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm bg-stone-50 focus:border-amber-400" disabled={!availableVariants.length}>
               {availableVariants.map(variant => <option key={variant.id} value={variant.id} disabled={variant.stock < 1}>{formatSize(variant)} — ₱{variant.price.toFixed(2)} ({variant.stock} available)</option>)}
             </select>
@@ -77,7 +77,7 @@ export default function ProductDetailPage({ product, onNavigate, onAddToCart }: 
                 </div>
                 <p className="text-sm font-bold text-amber-600">Subtotal: ₱{(selectedVariant.price * qty).toFixed(2)}</p>
               </div>
-              <p className="text-xs text-stone-400 mb-5">{selectedVariant.stock} {selectedVariant.label} unit(s) available</p>
+              <p className="text-xs text-stone-400 mb-5">{selectedVariant.stock} {selectedVariant.label} available</p>
             </>
           )}
 

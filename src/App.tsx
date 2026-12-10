@@ -171,16 +171,46 @@ export default function App() {
   }
 
   async function placeOrder(details: { name: string; contact: string; address: string; paymentMethod: string }) {
-    if (!state.cart.length) throw new Error('Your cart is empty.');
-    const result = await submitOrder(state.cart, details);
+    const cartSnapshot = [...state.cart];
+    if (!cartSnapshot.length) throw new Error('Your cart is empty.');
+
+    const updatedProfile = await saveCurrentProfile({
+      name: details.name,
+      phone: details.contact,
+      address: details.address,
+    });
+    setProfile(updatedProfile);
+
+    const result = await submitOrder(cartSnapshot, details);
     const order: Order = {
-      id: result.order_number, items: [...state.cart], total: Number(result.total),
-      date: new Date().toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' }),
-      status: 'Pending', paymentMethod: details.paymentMethod, deliveryAddress: details.address,
+      id: result.order_number,
+      items: cartSnapshot,
+      total: Number(result.total),
+      date: new Date().toLocaleDateString('en-PH', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'Asia/Manila',
+      }),
+      status: 'Pending',
+      paymentMethod: details.paymentMethod,
+      deliveryAddress: details.address,
     };
-    setLastOrder(order); setState(s => ({ ...s, cart: [] }));
-    const [loadedProducts, loadedOrders] = await Promise.all([fetchProducts(), fetchMyOrders()]);
-    setProducts(loadedProducts); setCustomerOrders(loadedOrders);
+
+    // Once the database confirms checkout, clear the cart and show confirmation.
+    // A later refresh failure must not make the customer think the order failed.
+    setLastOrder(order);
+    setState(s => ({ ...s, cart: [] }));
+
+    try {
+      const [loadedProducts, loadedOrders] = await Promise.all([fetchProducts(), fetchMyOrders()]);
+      setProducts(loadedProducts);
+      setCustomerOrders(loadedOrders);
+      const savedOrder = loadedOrders.find(saved => saved.id === result.order_number);
+      if (savedOrder) setLastOrder(savedOrder);
+    } catch (refreshError) {
+      console.error('Order was placed, but the screen refresh failed:', refreshError);
+    }
   }
 
   function selectProduct(product: Product) {

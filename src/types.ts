@@ -5,6 +5,15 @@ export type View =
   | 'admin-customers' | 'admin-transactions' | 'admin-inventory'
   | 'admin-reports' | 'admin-staff' | 'admin-profile' | 'admin-settings';
 
+export interface ProductVariant {
+  id: string;
+  label: string;
+  weightGrams: number | null;
+  price: number;
+  stock: number;
+  isActive: boolean;
+}
+
 export interface Product {
   id: string;
   databaseId?: string;
@@ -17,6 +26,7 @@ export interface Product {
   status: 'Active' | 'Inactive' | 'Low Stock';
   reorderLevel: number;
   lastUpdated: string;
+  variants: ProductVariant[];
 }
 
 export interface Customer {
@@ -39,13 +49,14 @@ export interface Transaction {
   productName: string;
   quantity: number;
   totalAmount: number;
-  paymentMethod: 'GCash' | 'Cash on Delivery' | 'Credit Card' | 'Bank Transfer';
+  paymentMethod: 'GCash' | 'Cash on Delivery';
   date: string;
   status: 'Completed' | 'Pending' | 'Cancelled' | 'Processing';
 }
 
 export interface CartItem {
   product: Product;
+  variant: ProductVariant;
   quantity: number;
 }
 

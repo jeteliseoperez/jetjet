@@ -19,8 +19,7 @@ function todayIso(){
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
 function orderDay(order:AdminOrder){
-  const parsed=new Date(order.date);
-  return Number.isNaN(parsed.getTime())?'':`${parsed.getFullYear()}-${String(parsed.getMonth()+1).padStart(2,'0')}-${String(parsed.getDate()).padStart(2,'0')}`;
+  return /^\\d{4}-\\d{2}-\\d{2}$/.test(order.date) ? order.date : '';
 }
 
 export default function ReportsPage({products,orders,customers}:ReportsPageProps){

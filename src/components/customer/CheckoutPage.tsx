@@ -5,17 +5,19 @@ interface CheckoutPageProps {
   cart: CartItem[];
   onNavigate: (view: View) => void;
   onPlaceOrder: (details: { name: string; contact: string; address: string; paymentMethod: string }) => Promise<void>;
+  initialDetails?: { name: string; contact: string; address: string };
 }
 
 const PAYMENT_METHODS = ['GCash', 'Cash on Delivery', 'Credit Card', 'Bank Transfer'];
 
-export default function CheckoutPage({ cart, onNavigate, onPlaceOrder }: CheckoutPageProps) {
+export default function CheckoutPage({ cart, onNavigate, onPlaceOrder, initialDetails }: CheckoutPageProps) {
   const [form, setForm] = useState({
-    name: 'Maria Santos',
-    contact: '09171234567',
-    address: '123 Rizal St., Brgy. Poblacion, Makati City',
-    paymentMethod: 'GCash',
+    name: initialDetails?.name || '',
+    contact: initialDetails?.contact || '',
+    address: initialDetails?.address || '',
+    paymentMethod: 'Cash on Delivery',
   });
+  const [submitting, setSubmitting] = useState(false);
 
   const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const shipping = subtotal >= 500 ? 0 : 60;
@@ -23,11 +25,15 @@ export default function CheckoutPage({ cart, onNavigate, onPlaceOrder }: Checkou
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!cart.length) { onNavigate('cart'); return; }
+    setSubmitting(true);
     try {
       await onPlaceOrder(form);
       onNavigate('order-confirmation');
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Unable to place order. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -194,11 +200,13 @@ export default function CheckoutPage({ cart, onNavigate, onPlaceOrder }: Checkou
                     'Bank details will be sent to your email.'}</p>
               </div>
 
+              <p className="mt-3 text-xs text-stone-400">This checkout records your selected payment method. Online wallet/card payments are not charged by this prototype.</p>
               <button
                 type="submit"
-                className="w-full mt-4 bg-amber-500 hover:bg-amber-600 text-white font-bold py-4 rounded-xl transition-all font-display text-base shadow-sm"
+                disabled={submitting || cart.length === 0}
+                className="w-full mt-4 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl transition-all font-display text-base shadow-sm"
               >
-                Place Order — ₱{total.toFixed(2)}
+                {submitting ? 'Placing Order…' : `Place Order — ₱${total.toFixed(2)}`}
               </button>
             </div>
           </div>

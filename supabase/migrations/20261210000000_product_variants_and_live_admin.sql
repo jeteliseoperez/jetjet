@@ -279,6 +279,12 @@ declare
   v_shipping numeric(12,2);
 begin
   if v_uid is null then raise exception 'Sign in before placing an order.'; end if;
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = v_uid and p.is_active = true and p.role = 'customer'
+  ) then
+    raise exception 'An active customer account is required to place an order.';
+  end if;
   if jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 then raise exception 'Your cart is empty.'; end if;
   if p_payment_method not in ('GCash','Cash on Delivery') then raise exception 'Choose GCash or Cash on Delivery.'; end if;
   if (

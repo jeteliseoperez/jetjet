@@ -19,7 +19,7 @@ function todayIso(){
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
 function orderDay(order:AdminOrder){
-  return /^\\d{4}-\\d{2}-\\d{2}$/.test(order.date) ? order.date : '';
+  return order.date.length === 10 && order.date[4] === '-' && order.date[7] === '-' ? order.date : '';
 }
 
 export default function ReportsPage({products,orders,customers}:ReportsPageProps){

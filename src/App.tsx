@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import type { View, Product, CartItem, Order, AppState } from './types';
+import type { View, Product, ProductVariant, CartItem, Order, AppState } from './types';
 import {
   fetchProducts, submitOrder, fetchCurrentProfile, fetchMyOrders, fetchAdminOrders,
-  saveProduct, deactivateProduct, adjustProductStock, updateOrderStatus,
-  saveCurrentProfile,
-  type AppProfile, type AdminOrder,
+  fetchAdminCustomers, fetchAdminStaff, saveProduct, deactivateProduct,
+  adjustProductStock, updateOrderStatus, saveCurrentProfile, updateCurrentPassword,
+  saveAdminCustomer, updateAccountAccess,
+  type AppProfile, type AdminOrder, type AdminCustomer,
 } from './lib/database';
 import { supabase } from './lib/supabase';
 
@@ -40,15 +41,8 @@ const ADMIN_VIEWS: View[] = [
 ];
 
 const initialState: AppState = {
-  currentView: 'login',
-  selectedProduct: null,
-  cart: [],
-  isLoggedIn: false,
-  isAdmin: false,
-  orders: [],
-  showLogoutModal: false,
-  editingProduct: null,
-  adminSection: '',
+  currentView: 'login', selectedProduct: null, cart: [], isLoggedIn: false, isAdmin: false,
+  orders: [], showLogoutModal: false, editingProduct: null, adminSection: '',
 };
 
 export default function App() {
@@ -58,23 +52,22 @@ export default function App() {
   const [profile, setProfile] = useState<AppProfile | null>(null);
   const [customerOrders, setCustomerOrders] = useState<Order[]>([]);
   const [adminOrders, setAdminOrders] = useState<AdminOrder[]>([]);
+  const [adminCustomers, setAdminCustomers] = useState<AdminCustomer[]>([]);
+  const [adminStaff, setAdminStaff] = useState<AppProfile[]>([]);
 
   async function refreshCustomerData() {
     const [loadedProducts, loadedOrders, loadedProfile] = await Promise.all([
       fetchProducts(), fetchMyOrders(), fetchCurrentProfile(),
     ]);
-    setProducts(loadedProducts);
-    setCustomerOrders(loadedOrders);
-    setProfile(loadedProfile);
+    setProducts(loadedProducts); setCustomerOrders(loadedOrders); setProfile(loadedProfile);
   }
 
   async function refreshAdminData() {
-    const [loadedProducts, loadedOrders, loadedProfile] = await Promise.all([
-      fetchProducts(), fetchAdminOrders(), fetchCurrentProfile(),
+    const [loadedProducts, loadedOrders, loadedProfile, loadedCustomers, loadedStaff] = await Promise.all([
+      fetchProducts(), fetchAdminOrders(), fetchCurrentProfile(), fetchAdminCustomers(), fetchAdminStaff(),
     ]);
-    setProducts(loadedProducts);
-    setAdminOrders(loadedOrders);
-    setProfile(loadedProfile);
+    setProducts(loadedProducts); setAdminOrders(loadedOrders); setProfile(loadedProfile);
+    setAdminCustomers(loadedCustomers); setAdminStaff(loadedStaff);
   }
 
   useEffect(() => {
@@ -90,26 +83,20 @@ export default function App() {
           return;
         }
         const loadedProfile = await fetchCurrentProfile();
-        if (!loadedProfile || !loadedProfile.isActive) {
-          await supabase.auth.signOut();
-          return;
-        }
+        if (!loadedProfile || !loadedProfile.isActive) { await supabase.auth.signOut(); return; }
         const isAdmin = ['admin', 'manager', 'staff'].includes(loadedProfile.role);
         const [loadedProducts, loadedOrders] = await Promise.all([
-          fetchProducts(),
-          isAdmin ? fetchAdminOrders() : fetchMyOrders(),
+          fetchProducts(), isAdmin ? fetchAdminOrders() : fetchMyOrders(),
         ]);
         if (!active) return;
-        setProfile(loadedProfile);
-        setProducts(loadedProducts);
-        if (isAdmin) setAdminOrders(loadedOrders as AdminOrder[]);
-        else setCustomerOrders(loadedOrders as Order[]);
-        setState(s => ({
-          ...s,
-          isLoggedIn: true,
-          isAdmin,
-          currentView: isAdmin ? 'admin-dashboard' : 'home',
-        }));
+        setProfile(loadedProfile); setProducts(loadedProducts);
+        if (isAdmin) {
+          const [loadedCustomers, loadedStaff] = await Promise.all([fetchAdminCustomers(), fetchAdminStaff()]);
+          if (!active) return;
+          setAdminOrders(loadedOrders as AdminOrder[]);
+          setAdminCustomers(loadedCustomers); setAdminStaff(loadedStaff);
+        } else setCustomerOrders(loadedOrders as Order[]);
+        setState(s => ({ ...s, isLoggedIn: true, isAdmin, currentView: isAdmin ? 'admin-dashboard' : 'home' }));
       } catch (error) {
         console.error('Unable to restore the session:', error);
       }
@@ -120,15 +107,12 @@ export default function App() {
 
   function navigate(view: View) {
     setState(s => ({ ...s, currentView: view, showLogoutModal: false }));
-    if (state.isAdmin && (view === 'admin-dashboard' || view === 'admin-transactions')) {
+    if (state.isAdmin && (view === 'admin-dashboard' || view === 'admin-transactions' || view === 'admin-reports')) {
       refreshAdminData().catch(error => console.error('Unable to refresh admin data:', error));
     }
     if (!state.isAdmin && view === 'my-orders') {
       Promise.all([fetchMyOrders(), fetchProducts()])
-        .then(([loadedOrders, loadedProducts]) => {
-          setCustomerOrders(loadedOrders);
-          setProducts(loadedProducts);
-        })
+        .then(([loadedOrders, loadedProducts]) => { setCustomerOrders(loadedOrders); setProducts(loadedProducts); })
         .catch(error => console.error('Unable to refresh customer orders:', error));
     }
   }
@@ -136,8 +120,7 @@ export default function App() {
   async function handleLogin(isAdmin: boolean) {
     setState(s => ({ ...s, isLoggedIn: true, isAdmin }));
     try {
-      if (isAdmin) await refreshAdminData();
-      else await refreshCustomerData();
+      if (isAdmin) await refreshAdminData(); else await refreshCustomerData();
     } catch (error) {
       console.error('Unable to load account data:', error);
       window.alert(error instanceof Error ? error.message : 'Unable to load account data.');
@@ -146,78 +129,58 @@ export default function App() {
 
   async function handleLogout() {
     await supabase?.auth.signOut();
-    setState({ ...initialState });
-    setLastOrder(null);
-    setProfile(null);
-    setCustomerOrders([]);
-    setAdminOrders([]);
+    setState({ ...initialState }); setLastOrder(null); setProfile(null);
+    setCustomerOrders([]); setAdminOrders([]); setAdminCustomers([]); setAdminStaff([]);
     setProducts(await fetchProducts().catch(() => []));
   }
 
-  function addToCart(product: Product, qty = 1) {
-    if (product.stock <= 0) {
-      window.alert('This product is out of stock.');
-      return;
-    }
-    const alreadyInCart = state.cart.find(item => item.product.id === product.id)?.quantity || 0;
-    if (alreadyInCart + qty > product.stock) {
-      window.alert(`Only ${product.stock} unit(s) of ${product.name} are available.`);
+  function addToCart(product: Product, qty = 1, variant?: ProductVariant) {
+    const selectedVariant = variant || product.variants?.[0];
+    if (!selectedVariant) { window.alert('This product has no available pack or size options yet.'); return; }
+    const alreadyInCart = state.cart.find(item => item.product.id === product.id && item.variant.id === selectedVariant.id)?.quantity || 0;
+    if (selectedVariant.stock <= 0) { window.alert('This option is out of stock.'); return; }
+    if (alreadyInCart + qty > selectedVariant.stock) {
+      window.alert(`Only ${selectedVariant.stock} unit(s) of ${selectedVariant.label} are available.`);
       return;
     }
     setState(s => {
-      const existing = s.cart.find(item => item.product.id === product.id);
+      const existing = s.cart.find(item => item.product.id === product.id && item.variant.id === selectedVariant.id);
       if (existing) {
-        return {
-          ...s,
-          cart: s.cart.map(item =>
-            item.product.id === product.id ? { ...item, quantity: item.quantity + qty } : item
-          ),
-        };
+        return { ...s, cart: s.cart.map(item =>
+          item.product.id === product.id && item.variant.id === selectedVariant.id
+            ? { ...item, quantity: item.quantity + qty } : item
+        ) };
       }
-      return { ...s, cart: [...s.cart, { product, quantity: qty }] };
+      return { ...s, cart: [...s.cart, { product, variant: selectedVariant, quantity: qty }] };
     });
   }
 
-  function updateCartQty(productId: string, qty: number) {
-    const item = state.cart.find(cartItem => cartItem.product.id === productId);
+  function updateCartQty(productId: string, qty: number, variantId: string) {
+    const item = state.cart.find(cartItem => cartItem.product.id === productId && cartItem.variant.id === variantId);
     if (!item) return;
-    if (qty > item.product.stock) {
-      window.alert(`Only ${item.product.stock} unit(s) are available.`);
-    }
-    const safeQty = Math.max(1, Math.min(qty, item.product.stock));
-    setState(s => ({
-      ...s,
-      cart: s.cart.map(cartItem =>
-        cartItem.product.id === productId ? { ...cartItem, quantity: safeQty } : cartItem
-      ),
-    }));
+    if (qty > item.variant.stock) window.alert(`Only ${item.variant.stock} units of this option are available.`);
+    const safeQty = Math.max(1, Math.min(qty, item.variant.stock));
+    setState(s => ({ ...s, cart: s.cart.map(cartItem =>
+      cartItem.product.id === productId && cartItem.variant.id === variantId
+        ? { ...cartItem, quantity: safeQty } : cartItem
+    ) }));
   }
 
-  function removeFromCart(productId: string) {
-    setState(s => ({ ...s, cart: s.cart.filter(item => item.product.id !== productId) }));
+  function removeFromCart(productId: string, variantId: string) {
+    setState(s => ({ ...s, cart: s.cart.filter(item => !(item.product.id === productId && item.variant.id === variantId)) }));
   }
 
   async function placeOrder(details: { name: string; contact: string; address: string; paymentMethod: string }) {
     if (!state.cart.length) throw new Error('Your cart is empty.');
-    const result = await submitOrder(
-      state.cart.map(item => item.product),
-      state.cart.map(item => item.quantity),
-      details,
-    );
+    const result = await submitOrder(state.cart, details);
     const order: Order = {
-      id: result.order_number,
-      items: [...state.cart],
-      total: Number(result.total),
-      date: new Date().toISOString().slice(0, 10),
-      status: 'Processing',
-      paymentMethod: details.paymentMethod,
-      deliveryAddress: details.address,
+      id: result.order_number, items: [...state.cart], total: Number(result.total),
+      date: new Date().toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' }),
+      status: 'Pending', paymentMethod: details.paymentMethod, deliveryAddress: details.address,
     };
-    setLastOrder(order);
-    setState(s => ({ ...s, cart: [] }));
+    setLastOrder(order); setState(s => ({ ...s, cart: [] }));
     const [loadedProducts, loadedOrders] = await Promise.all([fetchProducts(), fetchMyOrders()]);
-    setProducts(loadedProducts);
-    setCustomerOrders(loadedOrders);
+    setProducts(loadedProducts); setCustomerOrders(loadedOrders);
   }
 
   function selectProduct(product: Product) {
@@ -229,30 +192,44 @@ export default function App() {
   }
 
   async function handleSaveProduct(details: Parameters<typeof saveProduct>[0]) {
-    const updatedProducts = await saveProduct(details);
-    setProducts(updatedProducts);
+    setProducts(await saveProduct(details));
     setState(s => ({ ...s, currentView: 'admin-products', editingProduct: null }));
   }
 
   async function handleDeactivateProduct(product: Product) {
-    if (!product.databaseId || !window.confirm(`Deactivate ${product.name}? It will no longer appear in the customer catalog.`)) return;
-    const updatedProducts = await deactivateProduct(product.databaseId);
-    setProducts(updatedProducts);
+    if (!product.databaseId || !window.confirm(`Deactivate ${product.name}? It will be hidden from the customer catalog; its past order records will stay.`)) return;
+    setProducts(await deactivateProduct(product.databaseId));
   }
 
-  async function handleStockChange(productId: string, quantityChange: number, movementType: 'restock' | 'adjustment', note: string) {
-    const updatedProducts = await adjustProductStock(productId, quantityChange, movementType, note);
-    setProducts(updatedProducts);
+  async function handleStockChange(variantId: string, quantityChange: number, movementType: 'restock' | 'adjustment', note: string) {
+    setProducts(await adjustProductStock(variantId, quantityChange, movementType, note));
   }
 
   async function handleUpdateOrderStatus(orderId: string, status: Order['status']) {
-    const updatedOrders = await updateOrderStatus(orderId, status);
-    setAdminOrders(updatedOrders);
+    setAdminOrders(await updateOrderStatus(orderId, status));
   }
 
   async function handleSaveProfile(details: { name: string; phone: string; address: string }) {
-    const updatedProfile = await saveCurrentProfile(details);
-    setProfile(updatedProfile);
+    setProfile(await saveCurrentProfile(details));
+  }
+
+  async function handleSaveCustomer(details: { id: string; name: string; phone: string; address: string }) {
+    setAdminCustomers(await saveAdminCustomer(details));
+  }
+
+  async function handleChangeAccountAccess(userId: string, role: string, isActive: boolean) {
+    const [loadedCustomers, loadedStaff] = await updateAccountAccess(userId, role, isActive);
+    setAdminCustomers(loadedCustomers); setAdminStaff(loadedStaff);
+  }
+
+  async function handlePromoteStaff(email: string) {
+    const account = adminCustomers.find(customer => customer.email.toLowerCase() === email.toLowerCase().trim());
+    if (!account) throw new Error('No registered customer account was found with that email. Ask the person to create a customer account first.');
+    await handleChangeAccountAccess(account.id, 'staff', true);
+  }
+
+  async function handleChangePassword(password: string) {
+    await updateCurrentPassword(password);
   }
 
   const { currentView, cart, isAdmin, selectedProduct, editingProduct, showLogoutModal } = state;
@@ -264,22 +241,16 @@ export default function App() {
   if (ADMIN_VIEWS.includes(currentView) || isAdmin) {
     const adminContent = (() => {
       switch (currentView) {
-        case 'admin-dashboard':
-          return <DashboardPage products={products} orders={adminOrders} onNavigate={navigate} />;
-        case 'admin-products':
-          return <ProductsPage products={products} onNavigate={navigate} onEditProduct={setEditingProduct} onDeleteProduct={handleDeactivateProduct} />;
-        case 'admin-add-product':
-          return <AddProductPage onNavigate={navigate} onSave={handleSaveProduct} />;
-        case 'admin-edit-product':
-          return <EditProductPage product={editingProduct} onNavigate={navigate} onSave={handleSaveProduct} />;
-        case 'admin-customers': return <CustomersPage />;
-        case 'admin-transactions':
-          return <TransactionsPage orders={adminOrders} onUpdateOrderStatus={handleUpdateOrderStatus} />;
-        case 'admin-inventory':
-          return <InventoryPage products={products} onAdjustStock={handleStockChange} />;
-        case 'admin-reports': return <ReportsPage />;
-        case 'admin-staff': return <StaffPage />;
-        case 'admin-profile': return <AdminProfilePage />;
+        case 'admin-dashboard': return <DashboardPage products={products} orders={adminOrders} onNavigate={navigate} />;
+        case 'admin-products': return <ProductsPage products={products} onNavigate={navigate} onEditProduct={setEditingProduct} onDeleteProduct={handleDeactivateProduct} />;
+        case 'admin-add-product': return <AddProductPage onNavigate={navigate} onSave={handleSaveProduct} />;
+        case 'admin-edit-product': return <EditProductPage product={editingProduct} onNavigate={navigate} onSave={handleSaveProduct} />;
+        case 'admin-customers': return <CustomersPage customers={adminCustomers} onSave={handleSaveCustomer} onChangeAccess={handleChangeAccountAccess} />;
+        case 'admin-transactions': return <TransactionsPage orders={adminOrders} onUpdateOrderStatus={handleUpdateOrderStatus} />;
+        case 'admin-inventory': return <InventoryPage products={products} onAdjustStock={handleStockChange} />;
+        case 'admin-reports': return <ReportsPage products={products} orders={adminOrders} customers={adminCustomers} />;
+        case 'admin-staff': return <StaffPage staff={adminStaff} onChangeAccess={handleChangeAccountAccess} onPromoteStaff={handlePromoteStaff} />;
+        case 'admin-profile': return <AdminProfilePage profile={profile} onSave={handleSaveProfile} onUpdatePassword={handleChangePassword} />;
         case 'admin-settings': return <SettingsPage />;
         default: return <DashboardPage products={products} orders={adminOrders} onNavigate={navigate} />;
       }
@@ -287,60 +258,37 @@ export default function App() {
 
     return (
       <>
-        <AdminLayout
-          currentView={currentView}
-          onNavigate={navigate}
-          onShowLogout={() => setState(s => ({ ...s, showLogoutModal: true }))}
-        >
+        <AdminLayout currentView={currentView} onNavigate={navigate} onShowLogout={() => setState(s => ({ ...s, showLogoutModal: true }))}>
           {adminContent}
         </AdminLayout>
-        {showLogoutModal && (
-          <LogoutModal
-            onConfirm={handleLogout}
-            onCancel={() => setState(s => ({ ...s, showLogoutModal: false }))}
-          />
-        )}
+        {showLogoutModal && <LogoutModal onConfirm={handleLogout} onCancel={() => setState(s => ({ ...s, showLogoutModal: false }))} />}
       </>
     );
   }
 
-  if (currentView === 'login') {
-    return <LoginPage onNavigate={navigate} onLogin={handleLogin} />;
-  }
+  if (currentView === 'login') return <LoginPage onNavigate={navigate} onLogin={handleLogin} />;
 
   const customerContent = (() => {
     switch (currentView) {
-      case 'home':
-        return <HomePage products={products} onNavigate={navigate} onSelectProduct={selectProduct} onAddToCart={addToCart} />;
-      case 'catalog':
-        return <CatalogPage products={products} onNavigate={navigate} onSelectProduct={selectProduct} onAddToCart={addToCart} />;
-      case 'product-detail':
-        return <ProductDetailPage product={selectedProduct} onNavigate={navigate} onAddToCart={addToCart} />;
-      case 'cart':
-        return <CartPage cart={cart} onNavigate={navigate} onUpdateQty={updateCartQty} onRemove={removeFromCart} />;
-      case 'checkout':
-        return <CheckoutPage
-          cart={cart}
-          onNavigate={navigate}
-          onPlaceOrder={placeOrder}
-          initialDetails={profile ? { name: profile.name, contact: profile.phone, address: profile.address } : undefined}
-        />;
+      case 'home': return <HomePage products={products} onNavigate={navigate} onSelectProduct={selectProduct} onAddToCart={addToCart} />;
+      case 'catalog': return <CatalogPage products={products} onNavigate={navigate} onSelectProduct={selectProduct} onAddToCart={addToCart} />;
+      case 'product-detail': return <ProductDetailPage product={selectedProduct} onNavigate={navigate} onAddToCart={addToCart} />;
+      case 'cart': return <CartPage cart={cart} onNavigate={navigate} onUpdateQty={updateCartQty} onRemove={removeFromCart} />;
+      case 'checkout': return <CheckoutPage
+        cart={cart}
+        onNavigate={navigate}
+        onPlaceOrder={placeOrder}
+        initialDetails={profile ? { name: profile.name, contact: profile.phone, address: profile.address } : undefined}
+      />;
       case 'order-confirmation': return <OrderConfirmationPage lastOrder={lastOrder} onNavigate={navigate} />;
-      case 'customer-profile':
-        return <CustomerProfilePage profile={profile} orders={customerOrders} onNavigate={navigate} onSave={handleSaveProfile} />;
+      case 'customer-profile': return <CustomerProfilePage profile={profile} orders={customerOrders} onNavigate={navigate} onSave={handleSaveProfile} />;
       case 'my-orders': return <MyOrdersPage onNavigate={navigate} orders={customerOrders} />;
       default: return <HomePage products={products} onNavigate={navigate} onSelectProduct={selectProduct} onAddToCart={addToCart} />;
     }
   })();
 
   return (
-    <CustomerLayout
-      currentView={currentView}
-      onNavigate={navigate}
-      onLogout={handleLogout}
-      cartItems={cart}
-      profileName={profile?.name || ''}
-    >
+    <CustomerLayout currentView={currentView} onNavigate={navigate} onLogout={handleLogout} cartItems={cart} profileName={profile?.name || ''}>
       {customerContent}
     </CustomerLayout>
   );

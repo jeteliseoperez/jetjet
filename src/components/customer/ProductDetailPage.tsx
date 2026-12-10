@@ -25,9 +25,7 @@ export default function ProductDetailPage({ product, onNavigate, onAddToCart }: 
   const availableVariants = (product.variants || []).filter(variant => variant.isActive);
   const selectedVariant = availableVariants.find(variant => variant.id === selectedVariantId) || availableVariants[0];
   const isOutOfStock = !selectedVariant || selectedVariant.stock < 1;
-  const formatSize = (variant: ProductVariant) => variant.weightGrams
-    ? `${variant.weightGrams >= 1000 ? `${variant.weightGrams / 1000} kg` : `${variant.weightGrams} g`} · ${variant.label}`
-    : variant.label;
+  const formatSize = (variant: ProductVariant) => variant.label;
 
   function handleAddToCart() {
     if (!selectedVariant || qty > selectedVariant.stock) return;

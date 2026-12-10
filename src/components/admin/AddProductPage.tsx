@@ -1,75 +1,98 @@
 import { useState } from 'react';
 import type { View } from '../../types';
 
-interface ProductForm {
-  name: string;
-  category: string;
-  price: string;
-  stock: string;
-  reorderLevel: string;
-  description: string;
-  imageUrl: string;
-  status: 'Active' | 'Inactive' | 'Low Stock';
-}
+type VariantForm = { label: string; weightGrams: string; price: string; stock: string };
 interface AddProductPageProps {
   onNavigate: (view: View) => void;
   onSave: (details: {
     name: string; category: string; price: number; stock: number; reorderLevel: number;
     description: string; imageUrl: string; status: 'Active' | 'Inactive' | 'Low Stock';
+    variants: Array<{ label: string; weightGrams: number | null; price: number; stock: number }>;
   }) => Promise<void>;
 }
 
+const inputClass = 'w-full border border-stone-200 rounded-xl px-4 py-2.5 text-sm focus:border-amber-400 focus:ring-2 focus:ring-amber-100';
+
 export default function AddProductPage({ onNavigate, onSave }: AddProductPageProps) {
-  const [form, setForm] = useState<ProductForm>({
-    name: '', category: 'Regular', price: '', stock: '', reorderLevel: '20',
-    description: '', imageUrl: '', status: 'Active',
-  });
+  const [form, setForm] = useState({ name: '', category: 'Regular', reorderLevel: '10', description: '', imageUrl: '', status: 'Active' });
+  const [variants, setVariants] = useState<VariantForm[]>([{ label: 'Per pack', weightGrams: '', price: '', stock: '' }]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  function set<K extends keyof ProductForm>(key: K, value: ProductForm[K]) {
-    setForm(current => ({ ...current, [key]: value }));
+  function updateForm(key: keyof typeof form, value: string) { setForm(current => ({ ...current, [key]: value })); }
+  function updateVariant(index: number, key: keyof VariantForm, value: string) {
+    setVariants(current => current.map((variant, row) => row === index ? { ...variant, [key]: value } : variant));
+  }
+  function addSuggestedVariant(label: string, grams: string) {
+    setVariants(current => [...current, { label, weightGrams: grams, price: '', stock: '' }]);
+  }
+  function removeVariant(index: number) {
+    setVariants(current => current.length > 1 ? current.filter((_, row) => row !== index) : current);
   }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError('');
-    const price = Number(form.price);
-    const stock = Number(form.stock);
-    const reorderLevel = Number(form.reorderLevel);
-    if (!form.name.trim() || !Number.isFinite(price) || price < 0 || !Number.isInteger(stock) || stock < 0 || !Number.isInteger(reorderLevel) || reorderLevel < 0) {
-      setError('Enter a product name, valid price, stock, and reorder level.');
+    const prepared = variants.map(variant => ({
+      label: variant.label.trim(),
+      weightGrams: variant.weightGrams.trim() ? Number(variant.weightGrams) : null,
+      price: Number(variant.price),
+      stock: Number(variant.stock),
+    }));
+    if (!form.name.trim() || !prepared.length || prepared.some(variant =>
+      !variant.label || !Number.isFinite(variant.price) || variant.price < 0 ||
+      !Number.isInteger(variant.stock) || variant.stock < 0 ||
+      (variant.weightGrams !== null && (!Number.isFinite(variant.weightGrams) || variant.weightGrams <= 0))
+    )) {
+      setError('Enter a product name and valid label, price, and stock for every size option. Weight is optional but must be greater than zero.');
       return;
     }
+    const reorderLevel = Number(form.reorderLevel);
+    if (!Number.isInteger(reorderLevel) || reorderLevel < 0) { setError('Reorder level must be zero or a positive whole number.'); return; }
     setSaving(true);
     try {
-      await onSave({ name: form.name, category: form.category, price, stock, reorderLevel, description: form.description, imageUrl: form.imageUrl, status: form.status });
+      await onSave({
+        name: form.name, category: form.category,
+        price: Math.min(...prepared.map(variant => variant.price)),
+        stock: prepared.reduce((sum, variant) => sum + variant.stock, 0),
+        reorderLevel, description: form.description, imageUrl: form.imageUrl,
+        status: form.status as 'Active' | 'Inactive', variants: prepared,
+      });
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Unable to add product.');
-    } finally {
-      setSaving(false);
-    }
+    } finally { setSaving(false); }
   }
 
-  const inputClass = 'w-full border border-stone-200 rounded-xl px-4 py-2.5 text-sm focus:border-amber-400 focus:ring-2 focus:ring-amber-100';
   return (
     <div className="space-y-6 max-w-3xl">
-      <div className="flex items-center gap-3"><button onClick={() => onNavigate('admin-products')} className="p-2 rounded-xl text-stone-500 hover:bg-stone-100">←</button><div><h1 className="text-2xl font-bold text-stone-900 font-display">Add New Product</h1><p className="text-sm text-stone-500">Save a product to the customer catalog</p></div></div>
+      <div className="flex items-center gap-3"><button onClick={() => onNavigate('admin-products')} className="p-2 rounded-xl text-stone-500 hover:bg-stone-100">←</button><div><h1 className="text-2xl font-bold text-stone-900 font-display">Add New Product</h1><p className="text-sm text-stone-500">Create product details and its available pack sizes.</p></div></div>
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="bg-white rounded-2xl border border-stone-200 p-6">
+          <h2 className="font-bold text-stone-800 mb-4">Product Information</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2"><label className="block text-xs font-semibold text-stone-500 mb-1.5">Product Name *</label><input value={form.name} onChange={event => set('name', event.target.value)} required className={inputClass} /></div>
-            <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Category</label><select value={form.category} onChange={event => set('category', event.target.value)} className={inputClass}>{['Regular', 'Premium', 'Bundle'].map(item => <option key={item}>{item}</option>)}</select></div>
-            <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Status</label><select value={form.status} onChange={event => set('status', event.target.value as ProductForm['status'])} className={inputClass}><option>Active</option><option>Inactive</option></select></div>
-            <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Price (₱) *</label><input type="number" value={form.price} onChange={event => set('price', event.target.value)} min="0" step="0.01" required className={inputClass} /></div>
-            <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Stock Quantity *</label><input type="number" value={form.stock} onChange={event => set('stock', event.target.value)} min="0" step="1" required className={inputClass} /></div>
-            <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Reorder Level</label><input type="number" value={form.reorderLevel} onChange={event => set('reorderLevel', event.target.value)} min="0" step="1" className={inputClass} /></div>
-            <div className="sm:col-span-2"><label className="block text-xs font-semibold text-stone-500 mb-1.5">Image URL</label><input type="url" value={form.imageUrl} onChange={event => set('imageUrl', event.target.value)} placeholder="https://..." className={inputClass} /><p className="text-xs text-stone-400 mt-1">Paste an image URL. File uploads are not configured yet.</p></div>
-            <div className="sm:col-span-2"><label className="block text-xs font-semibold text-stone-500 mb-1.5">Description</label><textarea value={form.description} onChange={event => set('description', event.target.value)} rows={4} className={inputClass} /></div>
+            <div className="sm:col-span-2"><label className="block text-xs font-semibold text-stone-500 mb-1.5">Product Name *</label><input value={form.name} onChange={event=>updateForm('name',event.target.value)} required className={inputClass} /></div>
+            <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Category</label><select value={form.category} onChange={event=>updateForm('category',event.target.value)} className={inputClass}>{['Regular','Premium','Bundle'].map(category=><option key={category}>{category}</option>)}</select></div>
+            <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Status</label><select value={form.status} onChange={event=>updateForm('status',event.target.value)} className={inputClass}><option>Active</option><option>Inactive</option></select></div>
+            <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Reorder Alert Level (total units)</label><input type="number" min="0" step="1" value={form.reorderLevel} onChange={event=>updateForm('reorderLevel',event.target.value)} className={inputClass} /></div>
+            <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Product Image URL</label><input type="url" value={form.imageUrl} onChange={event=>updateForm('imageUrl',event.target.value)} placeholder="https://..." className={inputClass} /></div>
+            <div className="sm:col-span-2"><label className="block text-xs font-semibold text-stone-500 mb-1.5">Description</label><textarea value={form.description} onChange={event=>updateForm('description',event.target.value)} rows={3} className={inputClass} /></div>
           </div>
         </div>
+
+        <div className="bg-white rounded-2xl border border-stone-200 p-6">
+          <div className="flex items-center justify-between gap-3 mb-2"><h2 className="font-bold text-stone-800">Pack / Size Options</h2><button type="button" onClick={()=>setVariants(current=>[...current,{label:'',weightGrams:'',price:'',stock:''}])} className="text-sm text-amber-700 font-semibold">+ Add Option</button></div>
+          <p className="text-xs text-stone-500 mb-4">Each option has its own price and stock. Examples: 100 g pack, 250 g pack, 500 g pack, 1 kg pack, Per bottle, or 6-pack.</p>
+          <div className="flex flex-wrap gap-2 mb-4">{[{label:'100 g pack',grams:'100'},{label:'250 g pack',grams:'250'},{label:'500 g pack',grams:'500'},{label:'1 kg pack',grams:'1000'},{label:'Per bottle',grams:''}].map(option=><button type="button" key={option.label} onClick={()=>addSuggestedVariant(option.label,option.grams)} className="px-3 py-1.5 text-xs border border-stone-200 rounded-lg hover:border-amber-400 hover:bg-amber-50">{option.label}</button>)}</div>
+          <div className="space-y-4">{variants.map((variant,index)=><div key={index} className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-stone-50 rounded-xl p-4">
+            <div className="sm:col-span-2"><label className="block text-xs font-semibold text-stone-500 mb-1">Option Label *</label><input value={variant.label} onChange={event=>updateVariant(index,'label',event.target.value)} placeholder="e.g. 250 g pack" required className={inputClass} /></div>
+            <div><label className="block text-xs font-semibold text-stone-500 mb-1">Weight (grams)</label><input type="number" min="0.001" step="0.001" value={variant.weightGrams} onChange={event=>updateVariant(index,'weightGrams',event.target.value)} placeholder="Optional" className={inputClass} /></div>
+            <div className="flex items-end justify-end"><button type="button" onClick={()=>removeVariant(index)} disabled={variants.length===1} className="text-xs text-red-600 disabled:opacity-30">Remove option</button></div>
+            <div><label className="block text-xs font-semibold text-stone-500 mb-1">Price (₱) *</label><input type="number" min="0" step="0.01" required value={variant.price} onChange={event=>updateVariant(index,'price',event.target.value)} className={inputClass} /></div>
+            <div><label className="block text-xs font-semibold text-stone-500 mb-1">Stock in this option *</label><input type="number" min="0" step="1" required value={variant.stock} onChange={event=>updateVariant(index,'stock',event.target.value)} className={inputClass} /></div>
+          </div>)}</div>
+        </div>
         {error && <p className="text-sm text-red-600 bg-red-50 rounded-xl p-3">{error}</p>}
-        <div className="flex gap-3"><button type="button" onClick={() => onNavigate('admin-products')} className="flex-1 border border-stone-200 text-stone-600 font-bold py-3 rounded-xl">Cancel</button><button type="submit" disabled={saving} className="flex-1 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-bold py-3 rounded-xl">{saving ? 'Saving…' : 'Add Product'}</button></div>
+        <div className="flex gap-3"><button type="button" onClick={()=>onNavigate('admin-products')} className="flex-1 border border-stone-200 text-stone-600 font-bold py-3 rounded-xl">Cancel</button><button type="submit" disabled={saving} className="flex-1 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-bold py-3 rounded-xl">{saving?'Saving…':'Add Product'}</button></div>
       </form>
     </div>
   );

@@ -21,6 +21,7 @@ export interface AdminOrder extends Order {
   contactNumber: string;
   subtotal: number;
   shippingFee: number;
+  paymentStatus: 'Pending' | 'Paid' | 'Failed' | 'Refunded';
 }
 
 export interface AdminCustomer extends AppProfile {
@@ -273,15 +274,18 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
 
   const customerIds = [...new Set(rows.map(row => row.customer_id))];
   const orderIds = rows.map(row => row.id);
-  const [profilesResult, itemsResult] = await Promise.all([
+  const [profilesResult, itemsResult, paymentsResult] = await Promise.all([
     client.from('profiles').select('id,full_name,email,phone').in('id', customerIds),
     client.from('order_items').select('id,order_id,product_id,product_name,variant_id,variant_label,weight_grams,unit_price,quantity').in('order_id', orderIds),
+    client.from('payments').select('order_id,status').in('order_id', orderIds),
   ]);
   if (profilesResult.error) throw profilesResult.error;
   if (itemsResult.error) throw itemsResult.error;
+  if (paymentsResult.error) throw paymentsResult.error;
 
   const profiles = profilesResult.data || [];
   const items = itemsResult.data || [];
+  const payments = paymentsResult.data || [];
   return rows.map(row => {
     const customer = profiles.find(item => item.id === row.customer_id);
     return {
@@ -293,6 +297,12 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
       items: items.filter(item => item.order_id === row.id).map(mapOrderItem),
       subtotal: Number(row.subtotal),
       shippingFee: Number(row.shipping_fee),
+      paymentStatus: ({
+        pending: 'Pending',
+        paid: 'Paid',
+        failed: 'Failed',
+        refunded: 'Refunded',
+      } as const)[payments.find(payment => payment.order_id === row.id)?.status as 'pending' | 'paid' | 'failed' | 'refunded'] || 'Pending',
       total: Number(row.total),
       date: localDate(row.created_at),
       status: displayOrderStatus(row.status),
@@ -418,6 +428,16 @@ export async function adjustProductStock(
 export async function updateOrderStatus(databaseId: string, status: Order['status']) {
   const client = requireSupabase();
   const { error } = await client.from('orders').update({ status: status.toLowerCase() }).eq('id', databaseId);
+  if (error) throw error;
+  return fetchAdminOrders();
+}
+
+export async function updateOrderPaymentStatus(databaseId: string, status: AdminOrder['paymentStatus']) {
+  const client = requireSupabase();
+  const { error } = await client
+    .from('payments')
+    .update({ status: status.toLowerCase() })
+    .eq('order_id', databaseId);
   if (error) throw error;
   return fetchAdminOrders();
 }

@@ -20,7 +20,8 @@ The migrations contain no demo product inserts.
 1. Install dependencies with `npm install`.
 2. Copy `.env.example` to `.env.local`.
 3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` using the values from Supabase Dashboard → Project Settings → API Keys.
-4. Run `npm run dev`.
+4. Run `npm run typecheck` to check TypeScript.
+5. Run `npm run dev`.
 
 Never put a Supabase service-role or secret key in frontend environment variables.
 

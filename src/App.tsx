@@ -3,7 +3,7 @@ import type { View, Product, ProductVariant, CartItem, Order, AppState } from '.
 import {
   fetchProducts, submitOrder, fetchCurrentProfile, fetchMyOrders, fetchAdminOrders,
   fetchAdminCustomers, fetchAdminStaff, saveProduct, deactivateProduct,
-  adjustProductStock, updateOrderStatus, saveCurrentProfile, updateCurrentPassword,
+  adjustProductStock, updateOrderStatus, updateOrderPaymentStatus, saveCurrentProfile, updateCurrentPassword,
   saveAdminCustomer, updateAccountAccess,
   type AppProfile, type AdminOrder, type AdminCustomer,
 } from './lib/database';
@@ -239,6 +239,10 @@ export default function App() {
     setAdminOrders(await updateOrderStatus(orderId, status));
   }
 
+  async function handleUpdatePaymentStatus(orderId: string, status: AdminOrder['paymentStatus']) {
+    setAdminOrders(await updateOrderPaymentStatus(orderId, status));
+  }
+
   async function handleSaveProfile(details: { name: string; phone: string; address: string }) {
     setProfile(await saveCurrentProfile(details));
   }
@@ -276,7 +280,7 @@ export default function App() {
         case 'admin-add-product': return <AddProductPage onNavigate={navigate} onSave={handleSaveProduct} />;
         case 'admin-edit-product': return <EditProductPage product={editingProduct} onNavigate={navigate} onSave={handleSaveProduct} />;
         case 'admin-customers': return <CustomersPage customers={adminCustomers} onSave={handleSaveCustomer} onChangeAccess={handleChangeAccountAccess} />;
-        case 'admin-transactions': return <TransactionsPage orders={adminOrders} onUpdateOrderStatus={handleUpdateOrderStatus} />;
+        case 'admin-transactions': return <TransactionsPage orders={adminOrders} onUpdateOrderStatus={handleUpdateOrderStatus} onUpdatePaymentStatus={handleUpdatePaymentStatus} />;
         case 'admin-inventory': return <InventoryPage products={products} onAdjustStock={handleStockChange} />;
         case 'admin-reports': return <ReportsPage products={products} orders={adminOrders} customers={adminCustomers} />;
         case 'admin-staff': return <StaffPage staff={adminStaff} onChangeAccess={handleChangeAccountAccess} onPromoteStaff={handlePromoteStaff} />;

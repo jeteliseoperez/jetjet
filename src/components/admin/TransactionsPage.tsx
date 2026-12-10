@@ -5,6 +5,7 @@ import type { AdminOrder } from '../../lib/database';
 interface TransactionsPageProps {
   orders: AdminOrder[];
   onUpdateOrderStatus: (orderId: string, status: Order['status']) => Promise<void>;
+  onUpdatePaymentStatus: (orderId: string, status: AdminOrder['paymentStatus']) => Promise<void>;
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -13,30 +14,40 @@ const STATUS_COLORS: Record<string, string> = {
   Pending: 'bg-sky-100 text-sky-700',
   Cancelled: 'bg-red-100 text-red-700',
 };
+const PAYMENT_COLORS: Record<string, string> = {
+  Paid: 'bg-green-100 text-green-700',
+  Pending: 'bg-amber-100 text-amber-700',
+  Failed: 'bg-red-100 text-red-700',
+  Refunded: 'bg-purple-100 text-purple-700',
+};
 
-export default function TransactionsPage({ orders, onUpdateOrderStatus }: TransactionsPageProps) {
+export default function TransactionsPage({ orders, onUpdateOrderStatus, onUpdatePaymentStatus }: TransactionsPageProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [paymentFilter, setPaymentFilter] = useState('All');
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState('All');
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const filtered = useMemo(() => orders.filter(order => {
-    const itemNames = order.items.map(item => item.product.name).join(' ');
+    const itemNames = order.items.map(item => `${item.product.name} ${item.variant.label}`).join(' ');
     const matchSearch = [order.id, order.customerName, itemNames].some(value => value.toLowerCase().includes(search.toLowerCase()));
-    return matchSearch && (statusFilter === 'All' || order.status === statusFilter) &&
-      (paymentFilter === 'All' || order.paymentMethod === paymentFilter);
-  }), [orders, search, statusFilter, paymentFilter]);
+    return matchSearch &&
+      (statusFilter === 'All' || order.status === statusFilter) &&
+      (paymentFilter === 'All' || order.paymentMethod === paymentFilter) &&
+      (paymentStatusFilter === 'All' || order.paymentStatus === paymentStatusFilter);
+  }), [orders, search, statusFilter, paymentFilter, paymentStatusFilter]);
 
-  const completedRevenue = orders.filter(order => order.status !== 'Cancelled').reduce((sum, order) => sum + order.total, 0);
+  const nonCancelledValue = orders.filter(order => order.status !== 'Cancelled').reduce((sum, order) => sum + order.total, 0);
 
   function exportCsv() {
-    const columns = ['Order ID', 'Customer', 'Contact', 'Products', 'Quantity', 'Subtotal', 'Shipping', 'Total', 'Payment', 'Status', 'Date', 'Address'];
+    const columns = ['Order ID', 'Customer', 'Contact', 'Products', 'Quantity', 'Subtotal', 'Shipping', 'Total', 'Payment Method', 'Payment Status', 'Order Status', 'Date', 'Address'];
     const rows = filtered.map(order => [
       order.id, order.customerName, order.contactNumber,
       order.items.map(item => `${item.product.name} — ${item.variant.label}`).join('; '),
       order.items.reduce((sum, item) => sum + item.quantity, 0),
-      order.subtotal, order.shippingFee, order.total, order.paymentMethod, order.status, order.date, order.deliveryAddress,
+      order.subtotal, order.shippingFee, order.total, order.paymentMethod, order.paymentStatus,
+      order.status, order.date, order.deliveryAddress,
     ]);
     const csv = [columns, ...rows].map(row => row.map(value => `"${String(value ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
@@ -47,13 +58,25 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus }: Transa
     URL.revokeObjectURL(url);
   }
 
-  async function changeStatus(order: AdminOrder, status: Order['status']) {
+  async function changeOrderStatus(order: AdminOrder, status: Order['status']) {
     setUpdatingId(order.databaseId);
     try {
       await onUpdateOrderStatus(order.databaseId, status);
-      setSelectedOrder(null);
+      setSelectedOrder(current => current ? { ...current, status } : null);
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Unable to update order status.');
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  async function changePaymentStatus(order: AdminOrder, status: AdminOrder['paymentStatus']) {
+    setUpdatingId(order.databaseId);
+    try {
+      await onUpdatePaymentStatus(order.databaseId, status);
+      setSelectedOrder(current => current ? { ...current, paymentStatus: status } : null);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Unable to update payment status.');
     } finally {
       setUpdatingId(null);
     }
@@ -62,16 +85,16 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus }: Transa
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <div><h1 className="text-2xl font-bold text-stone-900 font-display">Transaction Management</h1><p className="text-sm text-stone-500 mt-0.5">Orders created by customers through checkout</p></div>
+        <div><h1 className="text-2xl font-bold text-stone-900 font-display">Transaction Management</h1><p className="text-sm text-stone-500 mt-0.5">Customer orders and payment verification</p></div>
         <button onClick={exportCsv} className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm font-display">Export CSV</button>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'Total Orders', value: orders.length, color: 'text-amber-600' },
-          { label: 'Completed', value: orders.filter(order => order.status === 'Completed').length, color: 'text-green-600' },
-          { label: 'Processing', value: orders.filter(order => order.status === 'Processing').length, color: 'text-sky-600' },
-          { label: 'Non-cancelled Sales', value: `₱${completedRevenue.toLocaleString('en-PH', { maximumFractionDigits: 2 })}`, color: 'text-purple-600' },
+          { label: 'Paid', value: orders.filter(order => order.paymentStatus === 'Paid').length, color: 'text-green-600' },
+          { label: 'Pending Payment', value: orders.filter(order => order.paymentStatus === 'Pending').length, color: 'text-sky-600' },
+          { label: 'Non-cancelled Order Value', value: `₱${nonCancelledValue.toLocaleString('en-PH', { maximumFractionDigits: 2 })}`, color: 'text-purple-600' },
         ].map(stat => <div key={stat.label} className="bg-white rounded-2xl border border-stone-200 p-4"><p className="text-xs text-stone-500 uppercase">{stat.label}</p><p className={`text-2xl font-bold font-display mt-1 ${stat.color}`}>{stat.value}</p></div>)}
       </div>
 
@@ -85,13 +108,16 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus }: Transa
             <option value="All">All Payments</option>
             {['GCash', 'Cash on Delivery'].map(method => <option key={method}>{method}</option>)}
           </select>
+          <select value={paymentStatusFilter} onChange={event => setPaymentStatusFilter(event.target.value)} className="border border-stone-200 rounded-xl px-3 py-2 text-sm bg-stone-50">
+            {['All', 'Pending', 'Paid', 'Failed', 'Refunded'].map(status => <option key={status}>{status}</option>)}
+          </select>
         </div>
         {filtered.length === 0 ? (
           <div className="text-center py-16 text-stone-400"><p className="text-4xl mb-3">📭</p><p className="font-semibold text-stone-600">No orders found</p><p className="text-sm">Customer purchases will appear here after checkout.</p></div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-stone-50 border-b border-stone-200"><tr>{['Order ID', 'Customer', 'Items', 'Total', 'Payment', 'Date', 'Status', 'Actions'].map(label => <th key={label} className="px-5 py-3 text-left text-xs font-semibold text-stone-500 uppercase">{label}</th>)}</tr></thead>
+              <thead className="bg-stone-50 border-b border-stone-200"><tr>{['Order ID', 'Customer', 'Items', 'Total', 'Payment', 'Payment Status', 'Date', 'Order Status', 'Actions'].map(label => <th key={label} className="px-5 py-3 text-left text-xs font-semibold text-stone-500 uppercase">{label}</th>)}</tr></thead>
               <tbody className="divide-y divide-stone-100">
                 {filtered.map(order => (
                   <tr key={order.databaseId} className="hover:bg-stone-50">
@@ -100,6 +126,7 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus }: Transa
                     <td className="px-5 py-4 text-stone-600">{order.items.reduce((sum, item) => sum + item.quantity, 0)} unit(s)</td>
                     <td className="px-5 py-4 font-bold text-stone-800">₱{order.total.toFixed(2)}</td>
                     <td className="px-5 py-4 text-xs text-stone-500">{order.paymentMethod}</td>
+                    <td className="px-5 py-4"><span className={`text-xs font-medium px-2 py-1 rounded-full ${PAYMENT_COLORS[order.paymentStatus]}`}>{order.paymentStatus}</span></td>
                     <td className="px-5 py-4 text-xs text-stone-500">{order.date}</td>
                     <td className="px-5 py-4"><span className={`text-xs font-medium px-2 py-1 rounded-full ${STATUS_COLORS[order.status]}`}>{order.status}</span></td>
                     <td className="px-5 py-4"><button onClick={() => setSelectedOrder(order)} className="px-3 py-1.5 text-xs font-medium text-amber-600 border border-amber-300 rounded-lg hover:bg-amber-50">View / Update</button></td>
@@ -129,11 +156,20 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus }: Transa
               <div className="flex justify-between font-bold text-amber-600"><span>Total</span><span>₱{selectedOrder.total.toFixed(2)}</span></div>
             </div>
             <div className="py-3"><p className="text-xs text-stone-400">Delivery address</p><p className="text-sm">{selectedOrder.deliveryAddress}</p></div>
-            <label className="block text-xs font-semibold text-stone-500 uppercase mb-2">Update order status</label>
-            <select value={selectedOrder.status} disabled={updatingId === selectedOrder.databaseId} onChange={event => changeStatus(selectedOrder, event.target.value as Order['status'])} className="w-full border border-stone-200 rounded-xl p-3 text-sm">
-              {['Pending', 'Processing', 'Completed', 'Cancelled'].map(status => <option key={status}>{status}</option>)}
-            </select>
-            {updatingId === selectedOrder.databaseId && <p className="text-xs text-stone-400 mt-2">Saving status…</p>}
+            <div className="py-3 border-t border-stone-100">
+              <label className="block text-xs font-semibold text-stone-500 uppercase mb-2">Update payment status</label>
+              <select value={selectedOrder.paymentStatus} disabled={updatingId === selectedOrder.databaseId} onChange={event => changePaymentStatus(selectedOrder, event.target.value as AdminOrder['paymentStatus'])} className="w-full border border-stone-200 rounded-xl p-3 text-sm">
+                {['Pending', 'Paid', 'Failed', 'Refunded'].map(status => <option key={status}>{status}</option>)}
+              </select>
+              <p className="text-xs text-stone-400 mt-1">Mark GCash as paid only after verifying the transfer. For Cash on Delivery, mark as paid after collection.</p>
+            </div>
+            <div className="pt-3">
+              <label className="block text-xs font-semibold text-stone-500 uppercase mb-2">Update order status</label>
+              <select value={selectedOrder.status} disabled={updatingId === selectedOrder.databaseId} onChange={event => changeOrderStatus(selectedOrder, event.target.value as Order['status'])} className="w-full border border-stone-200 rounded-xl p-3 text-sm">
+                {['Pending', 'Processing', 'Completed', 'Cancelled'].map(status => <option key={status}>{status}</option>)}
+              </select>
+              {updatingId === selectedOrder.databaseId && <p className="text-xs text-stone-400 mt-2">Saving status…</p>}
+            </div>
           </div>
         </div>
       )}

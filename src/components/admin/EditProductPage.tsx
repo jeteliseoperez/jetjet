@@ -22,6 +22,7 @@ export default function EditProductPage({ product, onNavigate, onSave }: EditPro
   const [error,setError]=useState('');
 
   if(!product) return <div className="bg-white rounded-2xl p-8 text-center"><p className="text-stone-600">Select a product to edit first.</p><button onClick={()=>onNavigate('admin-products')} className="mt-3 text-amber-600 font-semibold">Back to products</button></div>;
+  const selectedProduct = product;
 
   function updateForm(key:keyof typeof form,value:string){setForm(current=>({...current,[key]:value}));}
   function updateVariant(index:number,key:keyof VariantForm,value:string){setVariants(current=>current.map((variant,row)=>row===index?{...variant,[key]:value}:variant));}
@@ -38,17 +39,17 @@ export default function EditProductPage({ product, onNavigate, onSave }: EditPro
     if(!Number.isInteger(reorderLevel)||reorderLevel<0){setError('Reorder level must be zero or a positive whole number.');return;}
     setSaving(true);
     try{
-      await onSave({databaseId:product.databaseId,sku:product.id,name:form.name,category:form.category,price:Math.min(...prepared.map(variant=>variant.price)),stock:prepared.reduce((sum,variant)=>sum+variant.stock,0),reorderLevel,description:form.description,imageUrl:form.imageUrl,status:form.status as 'Active'|'Inactive',variants:prepared});
-    }catch(saveError){setError(saveError instanceof Error?saveError.message:'Unable to save product.');}
+      await onSave({databaseId:selectedProduct.databaseId,sku:selectedProduct.id,name:form.name,category:form.category,price:Math.min(...prepared.map(variant=>variant.price)),stock:prepared.reduce((sum,variant)=>sum+variant.stock,0),reorderLevel,description:form.description,imageUrl:form.imageUrl,status:form.status as 'Active'|'Inactive',variants:prepared});
+    }catch(saveError){setError(saveError instanceof Error?saveError.message:'Unable to save selectedProduct.');}
     finally{setSaving(false);}
   }
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <div className="flex items-center gap-3"><button onClick={()=>onNavigate('admin-products')} className="p-2 rounded-xl text-stone-500 hover:bg-stone-100">←</button><div><h1 className="text-2xl font-bold text-stone-900 font-display">Edit Product</h1><p className="text-sm text-stone-500">{product.name} · {product.id}</p></div></div>
+      <div className="flex items-center gap-3"><button onClick={()=>onNavigate('admin-products')} className="p-2 rounded-xl text-stone-500 hover:bg-stone-100">←</button><div><h1 className="text-2xl font-bold text-stone-900 font-display">Edit Product</h1><p className="text-sm text-stone-500">{selectedProduct.name} · {selectedProduct.id}</p></div></div>
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="bg-white rounded-2xl border border-stone-200 p-6"><h2 className="font-bold text-stone-800 mb-4">Product Information</h2><div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Product ID</label><input value={product.id} readOnly className={`${inputClass} bg-stone-50`} /></div>
+          <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Product ID</label><input value={selectedProduct.id} readOnly className={`${inputClass} bg-stone-50`} /></div>
           <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Product Name *</label><input value={form.name} onChange={event=>updateForm('name',event.target.value)} required className={inputClass} /></div>
           <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Category</label><select value={form.category} onChange={event=>updateForm('category',event.target.value)} className={inputClass}>{['Regular','Premium','Bundle'].map(value=><option key={value}>{value}</option>)}</select></div>
           <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Status</label><select value={form.status} onChange={event=>updateForm('status',event.target.value)} className={inputClass}><option>Active</option><option>Inactive</option></select></div>

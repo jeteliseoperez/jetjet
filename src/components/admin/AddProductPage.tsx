@@ -65,7 +65,7 @@ export default function AddProductPage({ onNavigate, onSave }: AddProductPagePro
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <div className="flex items-center gap-3"><button onClick={() => onNavigate('admin-products')} className="p-2 rounded-xl text-stone-500 hover:bg-stone-100">←</button><div><h1 className="text-2xl font-bold text-stone-900 font-display">Add New Product</h1><p className="text-sm text-stone-500">Create product details and its available pack sizes.</p></div></div>
+      <div className="flex items-center gap-3"><button onClick={() => onNavigate('admin-products')} className="p-2 rounded-xl text-stone-500 hover:bg-stone-100">←</button><div><h1 className="text-2xl font-bold text-stone-900 font-display">Add New Product</h1><p className="text-sm text-stone-500">Create product details and its available pack/sachet options.</p></div></div>
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="bg-white rounded-2xl border border-stone-200 p-6">
           <h2 className="font-bold text-stone-800 mb-4">Product Information</h2>
@@ -80,7 +80,7 @@ export default function AddProductPage({ onNavigate, onSave }: AddProductPagePro
         </div>
 
         <div className="bg-white rounded-2xl border border-stone-200 p-6">
-          <div className="flex items-center justify-between gap-3 mb-2"><h2 className="font-bold text-stone-800">Pack / Size Options</h2><button type="button" onClick={()=>setVariants(current=>[...current,{label:'',weightGrams:'',price:'',stock:''}])} className="text-sm text-amber-700 font-semibold">+ Add Option</button></div>
+          <div className="flex items-center justify-between gap-3 mb-2"><h2 className="font-bold text-stone-800">Pack / Sachet Options</h2><button type="button" onClick={()=>setVariants(current=>[...current,{label:'',weightGrams:'',price:'',stock:''}])} className="text-sm text-amber-700 font-semibold">+ Add Option</button></div>
           <p className="text-xs text-stone-500 mb-4">Each option has its own price and stock. Examples: 20 g sachet, 100 g pack, 250 g pack, 500 g pack, or 1 kg pack.</p>
           <div className="flex flex-wrap gap-2 mb-4">{[{label:'100 g pack',grams:'100'},{label:'250 g pack',grams:'250'},{label:'500 g pack',grams:'500'},{label:'1 kg pack',grams:'1000'},{label:'20 g sachet',grams:'20'}].map(option=><button type="button" key={option.label} onClick={()=>addSuggestedVariant(option.label,option.grams)} className="px-3 py-1.5 text-xs border border-stone-200 rounded-lg hover:border-amber-400 hover:bg-amber-50">{option.label}</button>)}</div>
           <div className="space-y-4">{variants.map((variant,index)=><div key={index} className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-stone-50 rounded-xl p-4">

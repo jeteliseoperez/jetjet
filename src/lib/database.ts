@@ -452,7 +452,7 @@ export async function archiveProduct(databaseId: string) {
 
 export async function restoreProduct(databaseId: string) {
   const client = requireSupabase();
-  const { error } = await client.from('products').update({ is_archived: false }).eq('id', databaseId);
+  const { error } = await client.from('products').update({ is_archived: false, status: 'active' }).eq('id', databaseId);
   if (error) throw error;
   return fetchAdminProducts();
 }

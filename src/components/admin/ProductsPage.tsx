@@ -22,7 +22,6 @@ export default function ProductsPage({ products, onNavigate, onEditProduct, onAr
   });
   const statusColors: Record<string, string> = {
     Active: 'bg-green-100 text-green-700',
-    Inactive: 'bg-stone-100 text-stone-600',
     'Low Stock': 'bg-amber-100 text-amber-700',
   };
 
@@ -56,7 +55,7 @@ export default function ProductsPage({ products, onNavigate, onEditProduct, onAr
       <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
         <div className="px-5 py-4 border-b border-stone-100 flex flex-col sm:flex-row gap-3">
           <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search products..." className="flex-1 border border-stone-200 rounded-xl px-4 py-2 text-sm bg-stone-50" />
-          {section === 'products' && <div className="flex gap-2 flex-wrap">{['All', 'Active', 'Low Stock', 'Inactive'].map(status => <button key={status} onClick={() => setStatusFilter(status)} className={`px-3 py-2 rounded-xl text-xs font-medium ${statusFilter === status ? 'bg-amber-500 text-white' : 'bg-stone-100 text-stone-600'}`}>{status}</button>)}</div>}
+          {section === 'products' && <div className="flex gap-2 flex-wrap">{['All', 'Active', 'Low Stock'].map(status => <button key={status} onClick={() => setStatusFilter(status)} className={`px-3 py-2 rounded-xl text-xs font-medium ${statusFilter === status ? 'bg-amber-500 text-white' : 'bg-stone-100 text-stone-600'}`}>{status}</button>)}</div>}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

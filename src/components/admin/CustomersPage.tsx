@@ -46,8 +46,8 @@ export default function CustomersPage({ customers, onSave, onChangeAccess }: Cus
   }
 
   function exportCsv() {
-    const columns = ['Account ID','Name','Email','Phone','Address','Orders','Total Spending','Status','Created'];
-    const csvRows = customers.map(customer => [customer.id,customer.name,customer.email,customer.phone,customer.address,customer.totalOrders,customer.totalSpending,customer.isActive?'Active':'Inactive',customer.createdAt]);
+    const columns = ['Record Type','Account ID','Name','Email','Phone','Address','Orders','Total Spending','Status','Created'];
+    const csvRows = customers.map(customer => [customer.isSample?'Sample':'Actual',customer.id,customer.name,customer.email,customer.phone,customer.address,customer.totalOrders,customer.totalSpending,customer.isActive?'Active':'Inactive',customer.createdAt]);
     const csv = [columns,...csvRows].map(row => row.map(value => `"${String(value ?? '').replace(/"/g,'""')}"`).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
     const link = document.createElement('a'); link.href=url; link.download='drymunch-customers.csv'; link.click(); URL.revokeObjectURL(url);
@@ -66,18 +66,18 @@ export default function CustomersPage({ customers, onSave, onChangeAccess }: Cus
         {filtered.length===0 ? <div className="py-14 text-center text-sm text-stone-400">No registered customers found.</div> : <div className="overflow-x-auto"><table className="w-full text-sm">
           <thead className="bg-stone-50"><tr>{['Customer','Contact','Email','Orders','Total Spending','Status','Actions'].map(label=><th key={label} className="px-5 py-3 text-left text-xs text-stone-500 uppercase">{label}</th>)}</tr></thead>
           <tbody className="divide-y divide-stone-100">{filtered.map(customer=><tr key={customer.id}>
-            <td className="px-5 py-4"><p className="font-semibold text-stone-800">{customer.name || 'Unnamed customer'}</p><p className="text-xs text-stone-400 font-mono">{customer.id}</p></td>
+            <td className="px-5 py-4"><p className="font-semibold text-stone-800">{customer.name || 'Unnamed customer'}</p><p className="text-xs text-stone-400 font-mono">{customer.id}</p>{customer.isSample&&<span className="inline-flex mt-1 text-[10px] font-bold uppercase tracking-wide rounded-full bg-violet-100 text-violet-700 px-2 py-0.5">Sample</span>}</td>
             <td className="px-5 py-4 text-xs text-stone-600">{customer.phone || '—'}</td><td className="px-5 py-4 text-xs text-stone-600">{customer.email || '—'}</td>
             <td className="px-5 py-4 font-semibold">{customer.totalOrders}</td><td className="px-5 py-4 font-semibold text-amber-600">₱{customer.totalSpending.toFixed(2)}</td>
             <td className="px-5 py-4"><span className={`text-xs px-2 py-1 rounded-full ${customer.isActive?'bg-green-100 text-green-700':'bg-red-100 text-red-700'}`}>{customer.isActive?'Active':'Inactive'}</span></td>
-            <td className="px-5 py-4"><div className="flex gap-2"><button onClick={()=>openCustomer(customer,false)} className="px-3 py-1.5 text-xs border border-amber-300 text-amber-700 rounded-lg">View</button><button onClick={()=>openCustomer(customer,true)} className="px-3 py-1.5 text-xs border border-stone-200 text-stone-600 rounded-lg">Edit</button><button disabled={busy} onClick={()=>toggleAccess(customer)} className="px-3 py-1.5 text-xs border border-red-200 text-red-600 rounded-lg disabled:opacity-40">{customer.isActive?'Deactivate':'Reactivate'}</button></div></td>
+            <td className="px-5 py-4"><div className="flex gap-2"><button onClick={()=>openCustomer(customer,false)} className="px-3 py-1.5 text-xs border border-amber-300 text-amber-700 rounded-lg">View</button>{!customer.isSample&&<><button onClick={()=>openCustomer(customer,true)} className="px-3 py-1.5 text-xs border border-stone-200 text-stone-600 rounded-lg">Edit</button><button disabled={busy} onClick={()=>toggleAccess(customer)} className="px-3 py-1.5 text-xs border border-red-200 text-red-600 rounded-lg disabled:opacity-40">{customer.isActive?'Deactivate':'Reactivate'}</button>}</></div></td>
           </tr>)}</tbody>
         </table></div>}
         <div className="px-5 py-3 border-t border-stone-100 text-xs text-stone-500">Showing {filtered.length} of {customers.length} registered customers.</div>
       </div>
 
       {selected && <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={()=>setSelected(null)}><div className="bg-white w-full max-w-lg rounded-2xl p-6 max-h-[90vh] overflow-y-auto" onClick={event=>event.stopPropagation()}>
-        <div className="flex justify-between items-start mb-5"><div><p className="text-xs text-stone-400">Customer account</p><h2 className="text-xl font-bold text-stone-900">{selected.name || 'Customer'}</h2></div><button onClick={()=>setSelected(null)} className="text-stone-400 text-xl">×</button></div>
+        <div className="flex justify-between items-start mb-5"><div><p className="text-xs text-stone-400">{selected.isSample?'Sample customer account':'Customer account'}</p><h2 className="text-xl font-bold text-stone-900">{selected.name || 'Customer'}</h2></div><button onClick={()=>setSelected(null)} className="text-stone-400 text-xl">×</button></div>
         <div className="space-y-3">
           <div><label className="text-xs text-stone-500">Email</label><p className="text-sm font-medium">{selected.email}</p></div>
           {editing ? <>
@@ -86,7 +86,7 @@ export default function CustomersPage({ customers, onSave, onChangeAccess }: Cus
             <div><label className="text-xs text-stone-500">Address</label><textarea value={form.address} onChange={event=>setForm(value=>({...value,address:event.target.value}))} rows={3} className="w-full border border-stone-200 rounded-xl p-3 text-sm" /></div>
             <button disabled={busy} onClick={saveCustomer} className="w-full bg-amber-500 text-white font-bold py-3 rounded-xl disabled:opacity-50">{busy?'Saving…':'Save Customer Details'}</button>
           </> : <>
-            <div><label className="text-xs text-stone-500">Phone</label><p className="text-sm">{selected.phone || '—'}</p></div><div><label className="text-xs text-stone-500">Address</label><p className="text-sm">{selected.address || '—'}</p></div><div><label className="text-xs text-stone-500">Orders / Total Spending</label><p className="text-sm">{selected.totalOrders} / ₱{selected.totalSpending.toFixed(2)}</p></div><button onClick={()=>setEditing(true)} className="w-full border border-amber-300 text-amber-700 font-semibold py-3 rounded-xl">Edit Details</button>
+            <div><label className="text-xs text-stone-500">Phone</label><p className="text-sm">{selected.phone || '—'}</p></div><div><label className="text-xs text-stone-500">Address</label><p className="text-sm">{selected.address || '—'}</p></div><div><label className="text-xs text-stone-500">Orders / Total Spending</label><p className="text-sm">{selected.totalOrders} / ₱{selected.totalSpending.toFixed(2)}</p></div>{!selected.isSample&&<button onClick={()=>setEditing(true)} className="w-full border border-amber-300 text-amber-700 font-semibold py-3 rounded-xl">Edit Details</button>}{selected.isSample&&<p className="text-xs text-violet-700 bg-violet-50 rounded-xl p-3">Sample customer profile — account editing and access changes are disabled.</p>}
           </>}
         </div>
       </div></div>}

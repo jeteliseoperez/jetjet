@@ -3,24 +3,24 @@ import type { AppProfile } from '../../lib/database';
 
 interface AdminProfilePageProps {
   profile: AppProfile | null;
-  onSave: (details: { name: string; phone: string; address: string }) => Promise<void>;
+  onSave: (name: string) => Promise<void>;
   onUpdatePassword: (password: string) => Promise<void>;
 }
 
 export default function AdminProfilePage({ profile, onSave, onUpdatePassword }: AdminProfilePageProps) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ name: profile?.name || '', phone: profile?.phone || '', address: profile?.address || '' });
+  const [name, setName] = useState(profile?.name || '');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordBusy, setPasswordBusy] = useState(false);
 
-  useEffect(() => setForm({ name: profile?.name || '', phone: profile?.phone || '', address: profile?.address || '' }), [profile]);
+  useEffect(() => setName(profile?.name || ''), [profile]);
 
   async function saveProfile() {
-    if (!form.name.trim()) { window.alert('Enter your name first.'); return; }
+    if (!name.trim()) { window.alert('Enter your name first.'); return; }
     setSaving(true);
-    try { await onSave(form); setEditing(false); window.alert('Profile saved.'); }
+    try { await onSave(name.trim()); setEditing(false); window.alert('Profile saved.'); }
     catch (error) { window.alert(error instanceof Error ? error.message : 'Unable to save profile.'); }
     finally { setSaving(false); }
   }
@@ -46,9 +46,9 @@ export default function AdminProfilePage({ profile, onSave, onUpdatePassword }: 
         <div><p className="text-amber-100 text-xs uppercase tracking-widest mb-1">{role} Account</p><h2 className="text-2xl font-bold">{profile?.name || 'Administrator'}</h2><p className="text-amber-100 text-sm">{profile?.email || ''}</p><span className="inline-block mt-2 bg-white/20 text-white text-xs px-2 py-1 rounded-full capitalize">{role}</span></div>
       </div>
       <div className="bg-white rounded-2xl border border-stone-200 p-6">
-        <div className="flex items-center justify-between mb-5"><h2 className="font-bold text-stone-900 text-lg">Personal Information</h2><button onClick={() => setEditing(value => !value)} className="px-4 py-2 rounded-xl text-sm font-medium bg-amber-50 text-amber-600 border border-amber-200">{editing ? 'Cancel' : 'Edit Profile'}</button></div>
+        <div className="flex items-center justify-between mb-5"><h2 className="font-bold text-stone-900 text-lg">Administrator Information</h2><button onClick={() => setEditing(value => !value)} className="px-4 py-2 rounded-xl text-sm font-medium bg-amber-50 text-amber-600 border border-amber-200">{editing ? 'Cancel' : 'Edit Profile'}</button></div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div><label className="block text-xs font-semibold text-stone-500 uppercase mb-1.5">Full Name</label><input value={form.name} readOnly={!editing} onChange={event => setForm(current => ({...current,name:event.target.value}))} className={`w-full border rounded-xl px-4 py-2.5 text-sm ${editing ? 'border-amber-300' : 'bg-stone-50 border-stone-200'}`} /></div>
+          <div><label className="block text-xs font-semibold text-stone-500 uppercase mb-1.5">Full Name</label><input value={name} readOnly={!editing} onChange={event => setName(event.target.value)} className={`w-full border rounded-xl px-4 py-2.5 text-sm ${editing ? 'border-amber-300' : 'bg-stone-50 border-stone-200'}`} /></div>
           <div><label className="block text-xs font-semibold text-stone-500 uppercase mb-1.5">Email Address</label><input value={profile?.email || ''} readOnly className="w-full border border-stone-200 bg-stone-50 rounded-xl px-4 py-2.5 text-sm text-stone-500" /></div>
         </div>
         {editing && <button onClick={saveProfile} disabled={saving} className="w-full mt-4 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-bold py-3 rounded-xl">{saving ? 'Saving…' : 'Save Changes'}</button>}

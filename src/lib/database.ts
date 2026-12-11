@@ -309,6 +309,13 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
   const payments = paymentsResult.data || [];
   return rows.map(row => {
     const customer = profiles.find(item => item.id === row.customer_id);
+    const payment = payments.find(item => item.order_id === row.id);
+    const paymentStatus = row.is_sample ? 'Sample' : (({
+      pending: 'Pending',
+      paid: 'Paid',
+      failed: 'Failed',
+      refunded: 'Refunded',
+    } as const)[payment?.status as 'pending' | 'paid' | 'failed' | 'refunded'] || 'Pending');
     return {
       databaseId: row.id,
       id: row.order_number,
@@ -318,12 +325,7 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
       items: items.filter(item => item.order_id === row.id).map(mapOrderItem),
       subtotal: Number(row.subtotal),
       shippingFee: Number(row.shipping_fee),
-      paymentStatus: row.is_sample ? 'Sample' : ({
-        pending: 'Pending',
-        paid: 'Paid',
-        failed: 'Failed',
-        refunded: 'Refunded',
-      } as const)[payments.find(payment => payment.order_id === row.id)?.status as 'pending' | 'paid' | 'failed' | 'refunded'] || 'Pending'),
+      paymentStatus,
       isSample: Boolean(row.is_sample),
       total: Number(row.total),
       date: localDate(row.created_at),

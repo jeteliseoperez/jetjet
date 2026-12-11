@@ -164,6 +164,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     await admin.from("orders").delete().eq("is_sample", true);
     if (createdAuthIds.length) {
+      await admin.from("profiles").delete().in("id", createdAuthIds);
       for (const id of createdAuthIds) {
         await admin.auth.admin.deleteUser(id);
       }

@@ -105,7 +105,7 @@ export default function ReportsPage({products,orders,customers}:ReportsPageProps
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-stone-900 font-display">Reports</h1></div><div className="flex gap-2"><button onClick={()=>window.print()} className="border border-stone-200 text-stone-600 font-bold px-4 py-2.5 rounded-xl text-sm">Print / Save PDF</button><button onClick={exportCsv} className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-4 py-2.5 rounded-xl text-sm">Export CSV</button></div></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-stone-900 font-display">Reports</h1></div><div className="flex gap-2"><button onClick={exportCsv} className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-4 py-2.5 rounded-xl text-sm">Export CSV</button></div></div>
 
       <div className="bg-white rounded-2xl border border-stone-200 p-5"><div className="flex flex-wrap gap-5">
         <div className="flex-1 min-w-56"><label className="block text-xs font-semibold text-stone-500 uppercase mb-2">Report Type</label><div className="flex flex-wrap gap-2">{REPORT_TYPES.map(type=><button key={type} onClick={()=>setReportType(type)} className={`px-3 py-2 rounded-xl text-xs font-medium ${reportType===type?'bg-amber-500 text-white':'bg-stone-100 text-stone-600'}`}>{type}</button>)}</div></div>

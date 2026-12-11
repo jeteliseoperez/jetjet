@@ -87,6 +87,7 @@ export default function AdminLayout({ children, currentView, onNavigate, onShowL
     return false;
   });
   const visibleBottomNav = BOTTOM_NAV.filter(item => item.view === 'admin-profile' || profileRole === 'admin');
+  const roleDisplayName = profileRole === 'sales_manager' ? 'Sales Manager' : profileRole === 'inventory_manager' ? 'Inventory Manager' : profileRole === 'admin' ? 'Admin' : profileRole;
   const today = new Date().toLocaleDateString('en-PH', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' });
   return (
     <div className="flex h-screen overflow-hidden bg-stone-50">
@@ -177,7 +178,7 @@ export default function AdminLayout({ children, currentView, onNavigate, onShowL
               </div>
               <div className="text-left">
                 <p className="text-xs font-semibold text-stone-800 font-display">{profileName || "Administrator"}</p>
-                <p className="text-xs text-stone-400 capitalize">{profileRole}</p>
+                <p className="text-xs text-stone-400">{roleDisplayName}</p>
               </div>
             </button>
           </div>

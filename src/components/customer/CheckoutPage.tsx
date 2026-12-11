@@ -8,7 +8,7 @@ interface CheckoutPageProps {
   initialDetails?: { name: string; contact: string; address: string };
 }
 
-const PAYMENT_METHODS = ['GCash', 'Cash on Delivery'];
+const PAYMENT_METHODS = ['Cash on Delivery'];
 
 export default function CheckoutPage({ cart, onNavigate, onPlaceOrder, initialDetails }: CheckoutPageProps) {
   const [form, setForm] = useState({
@@ -65,13 +65,13 @@ export default function CheckoutPage({ cart, onNavigate, onPlaceOrder, initialDe
             </div>
             <div className="bg-white rounded-2xl border border-stone-200 p-6">
               <h2 className="font-bold text-stone-900 font-display text-lg mb-4">2. Payment Method</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3">
                 {PAYMENT_METHODS.map(method => <label key={method} className={`flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer ${form.paymentMethod === method ? 'border-amber-500 bg-amber-50' : 'border-stone-200 hover:border-amber-300'}`}>
                   <input type="radio" name="payment" value={method} checked={form.paymentMethod === method} onChange={() => setForm(current => ({ ...current, paymentMethod: method }))} className="accent-amber-500" />
-                  <div><p className="font-semibold text-stone-800 text-sm">{method}</p><p className="text-xs text-stone-400">{method === 'GCash' ? 'Send payment using GCash after order confirmation' : 'Pay the rider when your order arrives'}</p></div>
+                  <div><p className="font-semibold text-stone-800 text-sm">{method}</p><p className="text-xs text-stone-400">Pay the rider when your order arrives</p></div>
                 </label>)}
               </div>
-              <p className="text-xs text-stone-500 mt-4">This prototype records your selected payment method and keeps the payment pending for admin verification. It does not collect card details or automatically charge GCash.</p>
+              <p className="text-xs text-stone-500 mt-4">Please prepare your payment and pay the delivery rider when your order arrives.</p>
             </div>
           </div>
 
@@ -90,7 +90,7 @@ export default function CheckoutPage({ cart, onNavigate, onPlaceOrder, initialDe
                 <div className="flex justify-between"><span className="text-stone-500">Shipping</span><span>{shipping === 0 ? 'FREE' : `₱${shipping.toFixed(2)}`}</span></div>
                 <div className="flex justify-between font-bold border-t border-stone-200 pt-2"><span>Total</span><span className="text-amber-600">₱{total.toFixed(2)}</span></div>
               </div>
-              <div className="mt-4 p-3 bg-amber-50 border border-amber-100 rounded-xl text-xs text-amber-700"><p className="font-semibold">Payment: {form.paymentMethod}</p><p className="mt-1">{form.paymentMethod === 'GCash' ? 'Admin will provide or confirm the GCash payment instructions.' : 'Please prepare the exact amount for the delivery rider.'}</p></div>
+              <div className="mt-4 p-3 bg-amber-50 border border-amber-100 rounded-xl text-xs text-amber-700"><p className="font-semibold">Payment: {form.paymentMethod}</p><p className="mt-1">Please prepare the exact amount for the delivery rider.</p></div>
               <button type="submit" disabled={submitting} className="w-full mt-4 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-bold py-4 rounded-xl">{submitting ? 'Placing Order…' : `Place Order — ₱${total.toFixed(2)}`}</button>
             </div>
           </div>

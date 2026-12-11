@@ -75,7 +75,8 @@ Deno.serve(async (req) => {
       });
       if (createError || !created.user) throw createError || new Error("Unable to create a sample authentication account.");
       createdAuthIds.push(created.user.id);
-      const registrationDate = new Date(Date.UTC(2023 + Math.floor(Math.random() * 4), Math.floor(Math.random() * 12), 1 + Math.floor(Math.random() * 27), 4));
+      const earliestRegistration = Date.UTC(2023, 0, 1, 4);
+      const registrationDate = new Date(earliestRegistration + Math.floor(Math.random() * (Date.now() - earliestRegistration)));
       const customer = {
         id: created.user.id,
         full_name: fullName,
@@ -103,7 +104,9 @@ Deno.serve(async (req) => {
           sequence++;
           const maxDay = year === current.getUTCFullYear() && month === current.getUTCMonth() ? current.getUTCDate() : 28;
           const day = 1 + Math.floor(Math.random() * Math.max(1, maxDay));
-          const customer = pick(customers);
+          const orderDate = new Date(dateAtNoon(year, month, day));
+          const eligibleCustomers = customers.filter(customer => new Date(customer.created_at) <= orderDate);
+          const customer = pick(eligibleCustomers.length ? eligibleCustomers : [customers[0]]);
           const orderNumber = `SMP-${year}${String(month + 1).padStart(2, "0")}-${String(n + 1).padStart(2, "0")}-${String(sequence).padStart(3, "0")}`;
           const itemCount = 1 + Math.floor(Math.random() * 3);
           const used = new Set<string>();
@@ -138,7 +141,7 @@ Deno.serve(async (req) => {
             delivery_address: customer.address,
             contact_number: customer.phone,
             notes: "Historical sample order. Not a real purchase or payment.",
-            created_at: dateAtNoon(year, month, day),
+            created_at: orderDate.toISOString(),
             is_sample: true,
           });
           itemRowsByOrderNumber.set(orderNumber, items);

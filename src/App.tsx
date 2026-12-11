@@ -31,13 +31,12 @@ import InventoryPage from './components/admin/InventoryPage';
 import ReportsPage from './components/admin/ReportsPage';
 import StaffPage from './components/admin/StaffPage';
 import AdminProfilePage from './components/admin/AdminProfilePage';
-import SettingsPage from './components/admin/SettingsPage';
 import LogoutModal from './components/admin/LogoutModal';
 
 const ADMIN_VIEWS: View[] = [
   'admin-dashboard', 'admin-products', 'admin-add-product', 'admin-edit-product',
   'admin-customers', 'admin-transactions', 'admin-inventory', 'admin-reports',
-  'admin-staff', 'admin-profile', 'admin-settings',
+  'admin-staff', 'admin-profile',
 ];
 
 const initialState: AppState = {
@@ -337,7 +336,6 @@ export default function App() {
         case 'admin-reports': return <ReportsPage products={products} orders={adminOrders} customers={adminCustomers} />;
         case 'admin-staff': return <StaffPage staff={adminStaff} onChangeAccess={handleChangeAccountAccess} onCreateStaff={handleCreateStaff} />;
         case 'admin-profile': return <AdminProfilePage profile={profile} onSave={handleSaveAdminProfile} onUpdatePassword={handleChangePassword} />;
-        case 'admin-settings': return <SettingsPage />;
         default: return <DashboardPage products={products} orders={adminOrders} onNavigate={navigate} />;
       }
     })();

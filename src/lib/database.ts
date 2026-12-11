@@ -22,7 +22,7 @@ export interface AdminOrder extends Order {
   contactNumber: string;
   subtotal: number;
   shippingFee: number;
-  paymentStatus: 'Pending' | 'Paid' | 'Failed' | 'Refunded' | 'Sample';
+  paymentStatus: 'Pending' | 'Paid' | 'Failed' | 'Refunded';
   isSample: boolean;
 }
 
@@ -310,12 +310,12 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
   return rows.map(row => {
     const customer = profiles.find(item => item.id === row.customer_id);
     const payment = payments.find(item => item.order_id === row.id);
-    const paymentStatus = row.is_sample ? 'Sample' : (({
+    const paymentStatus = ({
       pending: 'Pending',
       paid: 'Paid',
       failed: 'Failed',
       refunded: 'Refunded',
-    } as const)[payment?.status as 'pending' | 'paid' | 'failed' | 'refunded'] || 'Pending');
+    } as const)[payment?.status as 'pending' | 'paid' | 'failed' | 'refunded'] || 'Pending';
     return {
       databaseId: row.id,
       id: row.order_number,

@@ -191,9 +191,9 @@ export async function signIn(email: string, password: string) {
   const { data, error } = await client.auth.signInWithPassword({ email, password });
   if (error) throw error;
   const { data: profile, error: profileError } = await client
-    .from('profiles').select('role,is_active').eq('id', data.user.id).single();
+    .from('profiles').select('role,is_active,is_sample').eq('id', data.user.id).single();
   if (profileError) throw profileError;
-  if (!profile.is_active) {
+  if (!profile.is_active || profile.is_sample) {
     await client.auth.signOut();
     throw new Error('This account is inactive. Please contact the administrator.');
   }
@@ -255,6 +255,7 @@ export async function fetchMyOrders(): Promise<Order[]> {
     .from('orders')
     .select('id,order_number,status,subtotal,shipping_fee,total,payment_method,delivery_address,cancellation_reason,created_at')
     .eq('customer_id', authData.user.id)
+    .eq('is_sample', false)
     .order('created_at', { ascending: false });
   if (error) throw error;
   if (!rows?.length) return [];
@@ -285,6 +286,7 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
   const { data: rows, error } = await client
     .from('orders')
     .select('id,order_number,customer_id,status,subtotal,shipping_fee,total,payment_method,delivery_address,contact_number,cancellation_reason,created_at')
+    .eq('is_sample', false)
     .order('created_at', { ascending: false });
   if (error) throw error;
   if (!rows?.length) return [];
@@ -333,8 +335,8 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
 export async function fetchAdminCustomers(): Promise<AdminCustomer[]> {
   const client = requireSupabase();
   const [profilesResult, ordersResult] = await Promise.all([
-    client.from('profiles').select('id,full_name,email,phone,address,role,is_active,created_at').eq('role','customer').order('created_at',{ascending:false}),
-    client.from('orders').select('customer_id,total,status'),
+    client.from('profiles').select('id,full_name,email,phone,address,role,is_active,created_at').eq('role','customer').eq('is_sample',false).order('created_at',{ascending:false}),
+    client.from('orders').select('customer_id,total,status').eq('is_sample',false),
   ]);
   if (profilesResult.error) throw profilesResult.error;
   if (ordersResult.error) throw ordersResult.error;
@@ -498,4 +500,42 @@ export async function updateOrderPaymentStatus(databaseId: string, status: Admin
     .eq('order_id', databaseId);
   if (error) throw error;
   return fetchAdminOrders();
+}
+
+
+export interface SampleDashboardOrder {
+  createdAt: string;
+  total: number;
+  items: Array<{ productName: string; quantity: number }>;
+}
+
+export async function fetchHistoricalSampleOrders(): Promise<SampleDashboardOrder[]> {
+  const client = requireSupabase();
+  const { error: seedError } = await client.functions.invoke('seed-historical-sample-data', { body: {} });
+  if (seedError) {
+    const functionError = seedError as Error & { context?: Response };
+    let message = seedError.message;
+    if (functionError.context && typeof functionError.context.clone === 'function') {
+      try {
+        const responseBody = await functionError.context.clone().json() as { error?: string };
+        if (responseBody?.error) message = responseBody.error;
+      } catch { /* Keep the original function error. */ }
+    }
+    throw new Error(message || 'Historical sample data could not be loaded.');
+  }
+
+  const { data, error } = await client
+    .from('orders')
+    .select('created_at,total,order_items(product_name,quantity)')
+    .eq('is_sample', true)
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return (data || []).map((row: any) => ({
+    createdAt: row.created_at,
+    total: Number(row.total || 0),
+    items: (row.order_items || []).map((item: any) => ({
+      productName: item.product_name,
+      quantity: Number(item.quantity || 0),
+    })),
+  }));
 }

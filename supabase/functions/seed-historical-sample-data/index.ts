@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
     for (let i = 0; i < customerCount; i++) {
       const fullName = `${pick(firstNames)} ${pick(lastNames)}`;
       const email = `sample.customer.${crypto.randomUUID()}@drymunch.invalid`;
-      const password = `${crypto.randomUUID()}!Aa9${crypto.randomUUID()}`;
+      const password = `Smpl!${crypto.randomUUID().replace(/-/g, "").slice(0, 24)}a9`;
       const { data: created, error: createError } = await admin.auth.admin.createUser({
         email,
         password,

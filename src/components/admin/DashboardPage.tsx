@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
@@ -107,8 +108,7 @@ export default function DashboardPage({ products, orders, onNavigate }: Dashboar
         <div className="bg-white rounded-2xl border border-stone-200 p-5">
           <h2 className="font-bold text-stone-800 font-display">Sales by Month</h2>
           <p className="text-xs text-stone-400 mb-4">{selectedYear === 'all' ? 'Sample sales grouped by month across all years' : `Sample sales for ${selectedYear}`}</p>
-          <ResponsiveContainer width="100%" height={240}>
-            {sampleLoading ? <p className="text-sm text-stone-400 py-16 text-center">Loading historical sample data...</p> : sampleError ? <p className="text-sm text-red-500 py-16 text-center">{sampleError}</p> : <ResponsiveContainer width="100%" height={240}>
+          {sampleLoading ? <p className="text-sm text-stone-400 py-16 text-center">Loading historical sample data...</p> : sampleError ? <p className="text-sm text-red-500 py-16 text-center">{sampleError}</p> : <ResponsiveContainer width="100%" height={240}>
             <AreaChart data={monthly} margin={{ top: 5, right: 5, left: -10, bottom: 0 }}>
               <defs><linearGradient id="liveSalesGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#F59E0B" stopOpacity={0.3} /><stop offset="95%" stopColor="#F59E0B" stopOpacity={0} /></linearGradient></defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#F5F5F4" />

@@ -185,6 +185,8 @@ export default function App() {
     const order: Order = {
       id: result.order_number,
       items: cartSnapshot,
+      subtotal: cartSnapshot.reduce((sum, item) => sum + item.variant.price * item.quantity, 0),
+      shippingFee: Number(result.total) - cartSnapshot.reduce((sum, item) => sum + item.variant.price * item.quantity, 0),
       total: Number(result.total),
       date: new Date().toLocaleDateString('en-PH', {
         year: 'numeric',

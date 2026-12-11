@@ -35,11 +35,30 @@ export default function MyOrdersPage({ onNavigate, orders }: MyOrdersPageProps) 
             </div>
             <div className="px-5 py-4">
               {order.items.map((item, index) => <div key={`${order.id}-${index}`} className="flex items-center gap-3 py-2"><div className="w-12 h-12 rounded-xl overflow-hidden bg-amber-50 flex-shrink-0">{item.product.image ? <img src={item.product.image} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center">📦</div>}</div><div className="flex-1"><p className="font-semibold text-stone-800 text-sm">{item.product.name}</p><p className="text-xs text-stone-400">{item.variant.label} · Qty {item.quantity} × ₱{item.variant.price.toFixed(2)}</p></div><p className="font-bold text-amber-600 text-sm">₱{(item.variant.price * item.quantity).toFixed(2)}</p></div>)}
-              <div className="border-t border-stone-100 pt-3 mt-2 space-y-2"><p className="text-sm text-stone-500">📍 {order.deliveryAddress}</p><div className="max-w-xs ml-auto space-y-1 text-sm"><div className="flex justify-between gap-6"><span className="text-stone-500">Subtotal</span><span>₱{order.subtotal.toFixed(2)}</span></div><div className="flex justify-between gap-6"><span className="text-stone-500">Shipping Fee</span><span>{order.shippingFee === 0 ? 'FREE' : `₱${order.shippingFee.toFixed(2)}`}</span></div><div className="flex justify-between gap-6 border-t border-stone-200 pt-2 font-bold"><span>Order Total</span><span className="text-amber-600">₱{order.total.toFixed(2)}</span></div></div></div>
+              <div className="border-t border-stone-100 pt-3 mt-2 space-y-2"><p className="text-sm text-stone-500">📍 {order.deliveryAddress}</p>{order.cancellationReason && <p className="text-xs text-red-600">Cancellation reason: {order.cancellationReason}</p>}<div className="max-w-xs ml-auto space-y-1 text-sm"><div className="flex justify-between gap-6"><span className="text-stone-500">Subtotal</span><span>₱{order.subtotal.toFixed(2)}</span></div><div className="flex justify-between gap-6"><span className="text-stone-500">Shipping Fee</span><span>{order.shippingFee === 0 ? 'FREE' : `₱${order.shippingFee.toFixed(2)}`}</span></div><div className="flex justify-between gap-6 border-t border-stone-200 pt-2 font-bold"><span>Order Total</span><span className="text-amber-600">₱{order.total.toFixed(2)}</span></div></div></div>
+
+              {order.status === 'Pending' && order.databaseId && <div className="mt-4 flex justify-end"><button onClick={() => { setCancellingOrder(order); setCancelReason(''); setCancelError(''); }} className="px-4 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-sm font-semibold">Cancel Order</button></div>}
             </div>
           </div>
         ))}
       </div>
+
+      {cancellingOrder && <div className="fixed inset-0 z-50 bg-black/40 p-4 flex items-center justify-center" onClick={() => !isCancelling && setCancellingOrder(null)}>
+        <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6" onClick={event => event.stopPropagation()}>
+          <h2 className="text-xl font-bold text-stone-900">Cancel Order</h2>
+          <p className="text-sm text-stone-500 mt-1">Why would you like to cancel order <span className="font-semibold text-amber-600">{cancellingOrder.id}</span>?</p>
+          <label className="block text-sm font-semibold text-stone-700 mt-5 mb-2">Reason for cancellation</label>
+          <select value={cancelReason} onChange={event => setCancelReason(event.target.value)} className="w-full border border-stone-200 rounded-xl p-3 text-sm">
+            <option value="">Select a reason</option>
+            {cancelReasons.map(reason => <option key={reason} value={reason}>{reason}</option>)}
+          </select>
+          {cancelError && <p className="text-sm text-red-600 mt-3">{cancelError}</p>}
+          <div className="flex justify-end gap-3 mt-6">
+            <button disabled={isCancelling} onClick={() => setCancellingOrder(null)} className="px-4 py-2 rounded-xl border border-stone-200 text-stone-600 text-sm">Keep Order</button>
+            <button disabled={isCancelling || !cancelReason} onClick={confirmCancellation} className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold disabled:opacity-50">{isCancelling ? 'Cancelling…' : 'Confirm Cancellation'}</button>
+          </div>
+        </div>
+      </div>}
     </div>
   );
 }

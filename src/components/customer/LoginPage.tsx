@@ -263,19 +263,11 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
                     Create Account
                   </button>
                 </p>
-                <p className="text-xs text-stone-400 mt-2">
-                  Sign in with an account registered in Supabase
-                </p>
               </>
             )}
           </div>
         </form>
 
-        <p className="mt-8 text-xs text-stone-400 text-center max-w-xs">
-          BS Information Systems — Data Warehousing & Business Intelligence Project
-          <br />
-
-        </p>
       </div>
     </div>
   );

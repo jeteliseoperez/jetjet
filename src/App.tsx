@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { View, Product, ProductVariant, CartItem, Order, AppState } from './types';
 import {
-  fetchProducts, submitOrder, fetchCurrentProfile, fetchMyOrders, fetchAdminOrders,
+  fetchProducts, submitOrder, fetchCurrentProfile, fetchMyOrders, fetchAdminOrders, cancelCustomerOrder,
   fetchAdminCustomers, fetchAdminStaff, saveProduct, deactivateProduct,
   adjustProductStock, updateOrderStatus, updateOrderPaymentStatus, saveCurrentProfile, updateCurrentPassword,
   saveAdminCustomer, updateAccountAccess,
@@ -237,6 +237,13 @@ export default function App() {
     setProducts(await adjustProductStock(variantId, quantityChange, movementType, note));
   }
 
+  async function handleCancelCustomerOrder(orderId: string, reason: string) {
+    await cancelCustomerOrder(orderId, reason);
+    const [loadedOrders, loadedProducts] = await Promise.all([fetchMyOrders(), fetchProducts()]);
+    setCustomerOrders(loadedOrders);
+    setProducts(loadedProducts);
+  }
+
   async function handleUpdateOrderStatus(orderId: string, status: Order['status']) {
     setAdminOrders(await updateOrderStatus(orderId, status));
   }
@@ -318,7 +325,7 @@ export default function App() {
       />;
       case 'order-confirmation': return <OrderConfirmationPage lastOrder={lastOrder} onNavigate={navigate} />;
       case 'customer-profile': return <CustomerProfilePage profile={profile} orders={customerOrders} onNavigate={navigate} onSave={handleSaveProfile} />;
-      case 'my-orders': return <MyOrdersPage onNavigate={navigate} orders={customerOrders} />;
+      case 'my-orders': return <MyOrdersPage onNavigate={navigate} orders={customerOrders} onCancelOrder={handleCancelCustomerOrder} />;
       default: return <HomePage products={products} onNavigate={navigate} onSelectProduct={selectProduct} onAddToCart={addToCart} />;
     }
   })();

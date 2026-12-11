@@ -1,21 +1,24 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { View, Product } from '../../types';
 
 interface ProductsPageProps {
   products: Product[];
   onNavigate: (view: View) => void;
   onEditProduct: (product: Product) => void;
-  onDeleteProduct: (product: Product) => Promise<void>;
+  onArchiveProduct: (product: Product) => Promise<void>;
+  onRestoreProduct: (product: Product) => Promise<void>;
 }
 
-export default function ProductsPage({ products, onNavigate, onEditProduct, onDeleteProduct }: ProductsPageProps) {
+export default function ProductsPage({ products, onNavigate, onEditProduct, onArchiveProduct, onRestoreProduct }: ProductsPageProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [section, setSection] = useState<'products' | 'archive'>('products');
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  const filtered = products.filter(product => {
+  const visibleProducts = useMemo(() => products.filter(product => product.isArchived === (section === 'archive')), [products, section]);
+  const filtered = visibleProducts.filter(product => {
     const matchSearch = product.name.toLowerCase().includes(search.toLowerCase()) || product.id.toLowerCase().includes(search.toLowerCase());
-    return matchSearch && (statusFilter === 'All' || product.status === statusFilter);
+    return matchSearch && (section === 'archive' || statusFilter === 'All' || product.status === statusFilter);
   });
   const statusColors: Record<string, string> = {
     Active: 'bg-green-100 text-green-700',
@@ -23,27 +26,37 @@ export default function ProductsPage({ products, onNavigate, onEditProduct, onDe
     'Low Stock': 'bg-amber-100 text-amber-700',
   };
 
-  async function handleDelete(product: Product) {
-    setDeletingId(product.id);
+  async function runProductAction(product: Product, action: 'archive' | 'restore') {
+    if (!product.databaseId) return;
+    const confirmed = window.confirm(action === 'archive'
+      ? `Archive ${product.name}? It will be hidden from customers but kept in your archive and past orders.`
+      : `Restore ${product.name}? It will become available in the customer catalog again.`);
+    if (!confirmed) return;
+    setBusyId(product.id);
     try {
-      await onDeleteProduct(product);
+      if (action === 'archive') await onArchiveProduct(product);
+      else await onRestoreProduct(product);
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Unable to deactivate product.');
+      window.alert(error instanceof Error ? error.message : action === 'archive' ? 'Unable to archive product.' : 'Unable to restore product.');
     } finally {
-      setDeletingId(null);
+      setBusyId(null);
     }
   }
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <div><h1 className="text-2xl font-bold text-stone-900 font-display">Product Management</h1><p className="text-sm text-stone-500 mt-0.5">Live catalog — {products.length} products</p></div>
-        <button onClick={() => onNavigate('admin-add-product')} className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm font-display">+ Add Product</button>
+        <div><h1 className="text-2xl font-bold text-stone-900 font-display">Product Management</h1><p className="text-sm text-stone-500 mt-0.5">{section === 'archive' ? 'Archived products are hidden from customers.' : 'Manage products shown in the customer catalog.'}</p></div>
+        {section === 'products' && <button onClick={() => onNavigate('admin-add-product')} className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm font-display">+ Add Product</button>}
+      </div>
+      <div className="flex gap-2">
+        <button onClick={() => { setSection('products'); setStatusFilter('All'); }} className={`px-4 py-2 rounded-xl text-sm font-semibold ${section === 'products' ? 'bg-amber-500 text-white' : 'bg-stone-100 text-stone-600'}`}>Products ({products.filter(product => !product.isArchived).length})</button>
+        <button onClick={() => setSection('archive')} className={`px-4 py-2 rounded-xl text-sm font-semibold ${section === 'archive' ? 'bg-amber-500 text-white' : 'bg-stone-100 text-stone-600'}`}>Archive ({products.filter(product => product.isArchived).length})</button>
       </div>
       <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
         <div className="px-5 py-4 border-b border-stone-100 flex flex-col sm:flex-row gap-3">
           <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search products..." className="flex-1 border border-stone-200 rounded-xl px-4 py-2 text-sm bg-stone-50" />
-          <div className="flex gap-2 flex-wrap">{['All', 'Active', 'Low Stock', 'Inactive'].map(status => <button key={status} onClick={() => setStatusFilter(status)} className={`px-3 py-2 rounded-xl text-xs font-medium ${statusFilter === status ? 'bg-amber-500 text-white' : 'bg-stone-100 text-stone-600'}`}>{status}</button>)}</div>
+          {section === 'products' && <div className="flex gap-2 flex-wrap">{['All', 'Active', 'Low Stock', 'Inactive'].map(status => <button key={status} onClick={() => setStatusFilter(status)} className={`px-3 py-2 rounded-xl text-xs font-medium ${statusFilter === status ? 'bg-amber-500 text-white' : 'bg-stone-100 text-stone-600'}`}>{status}</button>)}</div>}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -56,15 +69,17 @@ export default function ProductsPage({ products, onNavigate, onEditProduct, onDe
                   <td className="px-5 py-4 text-stone-600">{product.category}</td>
                   <td className="px-5 py-4 font-bold">₱{product.price.toFixed(2)}</td>
                   <td className="px-5 py-4">{product.stock} units</td>
-                  <td className="px-5 py-4"><span className={`text-xs px-2 py-1 rounded-full ${statusColors[product.status]}`}>{product.status}</span></td>
-                  <td className="px-5 py-4"><div className="flex gap-2"><button onClick={() => { onEditProduct(product); onNavigate('admin-edit-product'); }} className="px-3 py-1.5 text-xs text-amber-600 border border-amber-300 rounded-lg">Edit</button><button onClick={() => handleDelete(product)} disabled={deletingId === product.id || product.status === 'Inactive'} className="px-3 py-1.5 text-xs text-red-600 border border-red-200 rounded-lg disabled:opacity-40">{deletingId === product.id ? 'Saving…' : 'Deactivate'}</button></div></td>
+                  <td className="px-5 py-4"><span className={`text-xs px-2 py-1 rounded-full ${statusColors[product.status]}`}>{section === 'archive' ? 'Archived' : product.status}</span></td>
+                  <td className="px-5 py-4"><div className="flex gap-2">
+                    {section === 'products' ? <><button onClick={() => { onEditProduct(product); onNavigate('admin-edit-product'); }} className="px-3 py-1.5 text-xs text-amber-600 border border-amber-300 rounded-lg">Edit</button><button onClick={() => runProductAction(product, 'archive')} disabled={busyId === product.id} className="px-3 py-1.5 text-xs text-red-600 border border-red-200 rounded-lg disabled:opacity-40">{busyId === product.id ? 'Saving…' : 'Archive'}</button></> : <button onClick={() => runProductAction(product, 'restore')} disabled={busyId === product.id} className="px-3 py-1.5 text-xs text-green-700 border border-green-300 rounded-lg disabled:opacity-40">{busyId === product.id ? 'Restoring…' : 'Restore'}</button>}
+                  </div></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        {filtered.length === 0 && <p className="text-center py-10 text-sm text-stone-400">No products match your search.</p>}
-        <div className="px-5 py-3 border-t border-stone-100 text-xs text-stone-500">Showing {filtered.length} of {products.length} products. Deactivated products remain in past order records.</div>
+        {filtered.length === 0 && <p className="text-center py-10 text-sm text-stone-400">{section === 'archive' ? 'No archived products yet.' : 'No products match your search.'}</p>}
+        <div className="px-5 py-3 border-t border-stone-100 text-xs text-stone-500">{section === 'archive' ? 'Restoring a product makes it available in the customer catalog again.' : 'Archived products are retained for records and can be restored anytime.'}</div>
       </div>
     </div>
   );

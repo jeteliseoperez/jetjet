@@ -19,6 +19,7 @@ const PAYMENT_COLORS: Record<string, string> = {
   Pending: 'bg-amber-100 text-amber-700',
   Failed: 'bg-red-100 text-red-700',
   Refunded: 'bg-purple-100 text-purple-700',
+  Sample: 'bg-violet-100 text-violet-700',
 };
 
 export default function TransactionsPage({ orders, onUpdateOrderStatus, onUpdatePaymentStatus }: TransactionsPageProps) {
@@ -41,9 +42,9 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus, onUpdate
   const nonCancelledValue = orders.filter(order => order.status !== 'Cancelled').reduce((sum, order) => sum + order.total, 0);
 
   function exportCsv() {
-    const columns = ['Order ID', 'Customer', 'Contact', 'Products', 'Quantity', 'Subtotal', 'Shipping', 'Total', 'Payment Method', 'Payment Status', 'Order Status', 'Date', 'Address'];
+    const columns = ['Record Type', 'Order ID', 'Customer', 'Contact', 'Products', 'Quantity', 'Subtotal', 'Shipping', 'Total', 'Payment Method', 'Payment Status', 'Order Status', 'Date', 'Address'];
     const rows = filtered.map(order => [
-      order.id, order.customerName, order.contactNumber,
+      order.isSample ? 'Sample' : 'Actual', order.id, order.customerName, order.contactNumber,
       order.items.map(item => `${item.product.name} — ${item.variant.label}`).join('; '),
       order.items.reduce((sum, item) => sum + item.quantity, 0),
       order.subtotal, order.shippingFee, order.total, order.paymentMethod, order.paymentStatus,
@@ -121,7 +122,7 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus, onUpdate
               <tbody className="divide-y divide-stone-100">
                 {filtered.map(order => (
                   <tr key={order.databaseId} className="hover:bg-stone-50">
-                    <td className="px-5 py-4 font-mono text-xs text-amber-600 font-bold">{order.id}</td>
+                    <td className="px-5 py-4 font-mono text-xs text-amber-600 font-bold">{order.id}{order.isSample&&<span className="block mt-1 w-fit rounded-full bg-violet-100 text-violet-700 px-2 py-0.5 text-[10px] font-bold uppercase">Sample</span>}</td>
                     <td className="px-5 py-4"><p className="font-medium text-stone-800">{order.customerName}</p><p className="text-xs text-stone-400">{order.contactNumber}</p></td>
                     <td className="px-5 py-4 text-stone-600">{order.items.reduce((sum, item) => sum + item.quantity, 0)} unit(s)</td>
                     <td className="px-5 py-4 font-bold text-stone-800">₱{order.total.toFixed(2)}</td>
@@ -129,7 +130,7 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus, onUpdate
                     <td className="px-5 py-4"><span className={`text-xs font-medium px-2 py-1 rounded-full ${PAYMENT_COLORS[order.paymentStatus]}`}>{order.paymentStatus}</span></td>
                     <td className="px-5 py-4 text-xs text-stone-500">{order.date}</td>
                     <td className="px-5 py-4"><span className={`text-xs font-medium px-2 py-1 rounded-full ${STATUS_COLORS[order.status]}`}>{order.status}</span></td>
-                    <td className="px-5 py-4"><button onClick={() => setSelectedOrder(order)} className="px-3 py-1.5 text-xs font-medium text-amber-600 border border-amber-300 rounded-lg hover:bg-amber-50">View / Update</button></td>
+                    <td className="px-5 py-4"><button onClick={() => setSelectedOrder(order)} className="px-3 py-1.5 text-xs font-medium text-amber-600 border border-amber-300 rounded-lg hover:bg-amber-50">{order.isSample?'View Sample':'View / Update'}</button></td>
                   </tr>
                 ))}
               </tbody>
@@ -142,7 +143,7 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus, onUpdate
       {selectedOrder && (
         <div className="fixed inset-0 z-50 bg-black/40 p-4 flex items-center justify-center" onClick={() => setSelectedOrder(null)}>
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6" onClick={event => event.stopPropagation()}>
-            <div className="flex items-start justify-between gap-3 mb-4"><div><p className="text-xs text-stone-400">Order details</p><h2 className="text-xl font-bold text-amber-600">{selectedOrder.id}</h2></div><button onClick={() => setSelectedOrder(null)} className="text-stone-400 hover:text-stone-700 text-xl" aria-label="Close">×</button></div>
+            <div className="flex items-start justify-between gap-3 mb-4"><div><p className="text-xs text-stone-400">{selectedOrder.isSample?'Sample order · Read only':'Order details'}</p><h2 className="text-xl font-bold text-amber-600">{selectedOrder.id}</h2></div><button onClick={() => setSelectedOrder(null)} className="text-stone-400 hover:text-stone-700 text-xl" aria-label="Close">×</button></div>
             <div className="grid grid-cols-2 gap-3 text-sm mb-4">
               <div><p className="text-xs text-stone-400">Customer</p><p className="font-medium">{selectedOrder.customerName}</p></div>
               <div><p className="text-xs text-stone-400">Contact</p><p className="font-medium">{selectedOrder.contactNumber || '—'}</p></div>
@@ -157,6 +158,7 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus, onUpdate
             </div>
             <div className="py-3"><p className="text-xs text-stone-400">Delivery address</p><p className="text-sm">{selectedOrder.deliveryAddress}</p></div>
             <div className="py-3 border-t border-stone-100">
+              {selectedOrder.isSample ? <p className="rounded-xl bg-violet-50 text-violet-800 p-3 text-sm">Sample transaction for reporting only. Payment and order status cannot be changed.</p> : <>
               <label className="block text-xs font-semibold text-stone-500 uppercase mb-2">Update payment status</label>
               <select value={selectedOrder.paymentStatus} disabled={updatingId === selectedOrder.databaseId} onChange={event => changePaymentStatus(selectedOrder, event.target.value as AdminOrder['paymentStatus'])} className="w-full border border-stone-200 rounded-xl p-3 text-sm">
                 {['Pending', 'Paid', 'Failed', 'Refunded'].map(status => <option key={status}>{status}</option>)}
@@ -170,6 +172,7 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus, onUpdate
               </select>}
               {selectedOrder.cancellationReason && <div className="mt-3 rounded-xl bg-red-50 p-3"><p className="text-xs font-semibold uppercase text-red-600">Customer cancellation reason</p><p className="text-sm text-red-800 mt-1">{selectedOrder.cancellationReason}</p></div>}
               {updatingId === selectedOrder.databaseId && <p className="text-xs text-stone-400 mt-2">Saving status…</p>}
+              </>}
             </div>
           </div>
         </div>

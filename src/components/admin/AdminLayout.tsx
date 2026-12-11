@@ -80,6 +80,13 @@ const BOTTOM_NAV: { label: string; view: View; icon: React.ReactNode }[] = [
 ];
 
 export default function AdminLayout({ children, currentView, onNavigate, onShowLogout, profileName = '', profileRole = 'admin' }: AdminLayoutProps) {
+  const visibleNavItems = NAV_ITEMS.filter(item => {
+    if (profileRole === 'admin') return true;
+    if (profileRole === 'sales_manager') return ['admin-customers', 'admin-transactions', 'admin-reports'].includes(item.view);
+    if (profileRole === 'inventory_manager') return ['admin-products', 'admin-inventory'].includes(item.view);
+    return false;
+  });
+  const visibleBottomNav = BOTTOM_NAV.filter(item => item.view === 'admin-profile' || profileRole === 'admin');
   const today = new Date().toLocaleDateString('en-PH', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' });
   return (
     <div className="flex h-screen overflow-hidden bg-stone-50">

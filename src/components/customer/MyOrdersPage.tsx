@@ -4,10 +4,34 @@ import type { View, Order } from '../../types';
 interface MyOrdersPageProps {
   onNavigate: (view: View) => void;
   orders: Order[];
+  onCancelOrder: (orderId: string, reason: string) => Promise<void>;
 }
 
-export default function MyOrdersPage({ onNavigate, orders }: MyOrdersPageProps) {
+export default function MyOrdersPage({ onNavigate, orders, onCancelOrder }: MyOrdersPageProps) {
   const [filterStatus, setFilterStatus] = useState('All');
+  const [cancellingOrder, setCancellingOrder] = useState<Order | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelError, setCancelError] = useState('');
+  const [isCancelling, setIsCancelling] = useState(false);
+  const cancelReasons = ['Ordered by mistake', 'I want to change my items or quantities', 'Incorrect delivery address or contact number', 'I no longer need this order', 'Delivery is taking too long', 'Found another seller or better price', 'Other'];
+
+  async function confirmCancellation() {
+    if (!cancellingOrder?.databaseId || !cancelReason) {
+      setCancelError('Please select a reason for cancelling.');
+      return;
+    }
+    setIsCancelling(true);
+    setCancelError('');
+    try {
+      await onCancelOrder(cancellingOrder.databaseId, cancelReason);
+      setCancellingOrder(null);
+      setCancelReason('');
+    } catch (error) {
+      setCancelError(error instanceof Error ? error.message : 'Unable to cancel this order.');
+    } finally {
+      setIsCancelling(false);
+    }
+  }
   const statuses = ['All', 'Pending', 'Processing', 'Completed', 'Cancelled'];
   const filtered = filterStatus === 'All' ? orders : orders.filter(order => order.status === filterStatus);
   const statusColors = {

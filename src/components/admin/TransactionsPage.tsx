@@ -171,6 +171,7 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus, onUpdate
               </select>}
               {selectedOrder.cancellationReason && <div className="mt-3 rounded-xl bg-red-50 p-3"><p className="text-xs font-semibold uppercase text-red-600">Customer cancellation reason</p><p className="text-sm text-red-800 mt-1">{selectedOrder.cancellationReason}</p></div>}
               {updatingId === selectedOrder.databaseId && <p className="text-xs text-stone-400 mt-2">Saving status…</p>}
+            </div>
               </>}
             </div>
           </div>

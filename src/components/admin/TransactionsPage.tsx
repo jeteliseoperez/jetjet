@@ -25,7 +25,6 @@ const PAYMENT_COLORS: Record<string, string> = {
 export default function TransactionsPage({ orders, onUpdateOrderStatus, onUpdatePaymentStatus }: TransactionsPageProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
-  const [paymentFilter, setPaymentFilter] = useState('All');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('All');
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -35,9 +34,8 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus, onUpdate
     const matchSearch = [order.id, order.customerName, itemNames].some(value => value.toLowerCase().includes(search.toLowerCase()));
     return matchSearch &&
       (statusFilter === 'All' || order.status === statusFilter) &&
-      (paymentFilter === 'All' || order.paymentMethod === paymentFilter) &&
       (paymentStatusFilter === 'All' || order.paymentStatus === paymentStatusFilter);
-  }), [orders, search, statusFilter, paymentFilter, paymentStatusFilter]);
+  }), [orders, search, statusFilter, paymentStatusFilter]);
 
   const nonCancelledValue = orders.filter(order => order.status !== 'Cancelled').reduce((sum, order) => sum + order.total, 0);
 
@@ -105,12 +103,8 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus, onUpdate
           <select value={statusFilter} onChange={event => setStatusFilter(event.target.value)} className="border border-stone-200 rounded-xl px-3 py-2 text-sm bg-stone-50">
             {['All', 'Pending', 'Processing', 'Completed', 'Cancelled'].map(status => <option key={status}>{status}</option>)}
           </select>
-          <select value={paymentFilter} onChange={event => setPaymentFilter(event.target.value)} className="border border-stone-200 rounded-xl px-3 py-2 text-sm bg-stone-50">
-            <option value="All">All Payments</option>
-            {['GCash', 'Cash on Delivery', 'Sample only'].map(method => <option key={method}>{method}</option>)}
-          </select>
           <select value={paymentStatusFilter} onChange={event => setPaymentStatusFilter(event.target.value)} className="border border-stone-200 rounded-xl px-3 py-2 text-sm bg-stone-50">
-            {['All', 'Pending', 'Paid', 'Failed', 'Refunded', 'Sample'].map(status => <option key={status}>{status}</option>)}
+            {['All', 'Pending', 'Paid', 'Failed'].map(status => <option key={status}>{status}</option>)}
           </select>
         </div>
         {filtered.length === 0 ? (

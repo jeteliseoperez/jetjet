@@ -63,6 +63,8 @@ export interface CartItem {
 export interface Order {
   id: string;
   items: CartItem[];
+  subtotal: number;
+  shippingFee: number;
   total: number;
   date: string;
   status: 'Completed' | 'Processing' | 'Pending' | 'Cancelled';

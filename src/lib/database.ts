@@ -389,6 +389,16 @@ export async function updateAccountAccess(userId: string, role: string, isActive
   return Promise.all([fetchAdminCustomers(), fetchAdminStaff()]);
 }
 
+export async function deleteCustomerAccount(userId: string): Promise<void> {
+  const client = requireSupabase();
+  const { data, error } = await client.functions.invoke<{ success?: boolean; error?: string }>(
+    'delete-customer-account',
+    { body: { userId } },
+  );
+  if (error) throw new Error(data?.error || error.message || 'Unable to permanently delete this customer account.');
+  if (!data?.success) throw new Error(data?.error || 'The customer account could not be deleted.');
+}
+
 export async function createStaffAccount(details: {
   fullName: string;
   email: string;

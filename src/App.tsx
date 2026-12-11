@@ -4,7 +4,7 @@ import {
   fetchProducts, fetchAdminProducts, submitOrder, fetchCurrentProfile, fetchMyOrders, fetchAdminOrders, cancelCustomerOrder,
   fetchAdminCustomers, fetchAdminStaff, createStaffAccount, saveProduct, archiveProduct, restoreProduct,
   adjustProductStock, updateOrderStatus, updateOrderPaymentStatus, saveCurrentProfile, updateCurrentPassword,
-  saveAdminCustomer, updateAccountAccess,
+  saveAdminCustomer, updateAccountAccess, deleteCustomerAccount,
   type AppProfile, type AdminOrder, type AdminCustomer,
 } from './lib/database';
 import { supabase } from './lib/supabase';
@@ -309,6 +309,17 @@ export default function App() {
     setAdminCustomers(loadedCustomers); setAdminStaff(loadedStaff);
   }
 
+  async function handleDeleteCustomer(userId: string) {
+    await deleteCustomerAccount(userId);
+    setAdminCustomers(current => current.filter(customer => customer.id !== userId));
+    setAdminOrders(current => current.filter(order => order.customerId !== userId));
+    try {
+      await refreshAdminData();
+    } catch (error) {
+      console.error('Customer was deleted, but management data could not refresh:', error);
+    }
+  }
+
   async function handleCreateStaff(details: { fullName: string; email: string; password: string; role: 'sales_manager' | 'inventory_manager' }) {
     const loadedStaff = await createStaffAccount(details);
     setAdminStaff(loadedStaff);
@@ -331,7 +342,7 @@ export default function App() {
         case 'admin-products': return <ProductsPage products={products} onNavigate={navigate} onEditProduct={setEditingProduct} onArchiveProduct={handleArchiveProduct} onRestoreProduct={handleRestoreProduct} />;
         case 'admin-add-product': return <AddProductPage onNavigate={navigate} onSave={handleSaveProduct} />;
         case 'admin-edit-product': return <EditProductPage product={editingProduct} onNavigate={navigate} onSave={handleSaveProduct} />;
-        case 'admin-customers': return <CustomersPage customers={adminCustomers} onSave={handleSaveCustomer} onChangeAccess={handleChangeAccountAccess} />;
+        case 'admin-customers': return <CustomersPage customers={adminCustomers} onSave={handleSaveCustomer} onChangeAccess={handleChangeAccountAccess} onDeleteCustomer={handleDeleteCustomer} canDelete={profile?.role === 'admin'} />;
         case 'admin-transactions': return <TransactionsPage orders={adminOrders} onUpdateOrderStatus={handleUpdateOrderStatus} onUpdatePaymentStatus={handleUpdatePaymentStatus} />;
         case 'admin-inventory': return <InventoryPage products={products.filter(product => !product.isArchived)} onAdjustStock={handleStockChange} />;
         case 'admin-reports': return <ReportsPage products={products} orders={adminOrders} customers={adminCustomers} />;

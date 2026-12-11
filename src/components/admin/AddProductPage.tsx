@@ -14,7 +14,7 @@ interface AddProductPageProps {
 const inputClass = 'w-full border border-stone-200 rounded-xl px-4 py-2.5 text-sm focus:border-amber-400 focus:ring-2 focus:ring-amber-100';
 
 export default function AddProductPage({ onNavigate, onSave }: AddProductPageProps) {
-  const [form, setForm] = useState({ name: '', category: 'Fruit Juice', reorderLevel: '10', description: '', imageUrl: '', status: 'Active' });
+  const [form, setForm] = useState({ name: '', category: 'Fruit Juice', reorderLevel: '10', description: '', imageUrl: '' });
   const [variants, setVariants] = useState<VariantForm[]>([{ label: 'Per pack', weightGrams: '', price: '', stock: '' }]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -56,7 +56,7 @@ export default function AddProductPage({ onNavigate, onSave }: AddProductPagePro
         price: Math.min(...prepared.map(variant => variant.price)),
         stock: prepared.reduce((sum, variant) => sum + variant.stock, 0),
         reorderLevel, description: form.description, imageUrl: form.imageUrl,
-        status: form.status as 'Active' | 'Inactive', variants: prepared,
+        status: 'Active', variants: prepared,
       });
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Unable to add product.');
@@ -72,7 +72,6 @@ export default function AddProductPage({ onNavigate, onSave }: AddProductPagePro
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2"><label className="block text-xs font-semibold text-stone-500 mb-1.5">Product Name *</label><input value={form.name} onChange={event=>updateForm('name',event.target.value)} required className={inputClass} /></div>
             <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Category</label><select value={form.category} onChange={event=>updateForm('category',event.target.value)} className={inputClass}>{['Fruit Juice','Lemonade','Iced Tea','Mixed Drinks'].map(category=><option key={category}>{category}</option>)}</select></div>
-            <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Status</label><select value={form.status} onChange={event=>updateForm('status',event.target.value)} className={inputClass}><option>Active</option><option>Inactive</option></select></div>
             <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Reorder Alert Level (total units)</label><input type="number" min="0" step="1" value={form.reorderLevel} onChange={event=>updateForm('reorderLevel',event.target.value)} className={inputClass} /></div>
             <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Product Image URL</label><input type="url" value={form.imageUrl} onChange={event=>updateForm('imageUrl',event.target.value)} placeholder="https://..." className={inputClass} /></div>
             <div className="sm:col-span-2"><label className="block text-xs font-semibold text-stone-500 mb-1.5">Description</label><textarea value={form.description} onChange={event=>updateForm('description',event.target.value)} rows={3} className={inputClass} /></div>

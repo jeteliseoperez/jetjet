@@ -377,7 +377,19 @@ export async function createStaffAccount(details: {
 }) {
   const client = requireSupabase();
   const { error } = await client.functions.invoke('create-staff-account', { body: details });
-  if (error) throw error;
+  if (error) {
+    const functionError = error as Error & { context?: Response };
+    let message = error.message;
+    if (functionError.context && typeof functionError.context.clone === 'function') {
+      try {
+        const responseBody = await functionError.context.clone().json() as { error?: string };
+        if (responseBody?.error) message = responseBody.error;
+      } catch {
+        // Keep the SDK's message when the response does not contain JSON.
+      }
+    }
+    throw new Error(message);
+  }
   return fetchAdminStaff();
 }
 

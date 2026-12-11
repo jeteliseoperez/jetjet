@@ -287,7 +287,11 @@ export default function App() {
     setAdminOrders(await updateOrderPaymentStatus(orderId, status));
   }
 
-  async function handleSaveProfile(name: string) {
+  async function handleSaveProfile(details: { name: string; phone: string; address: string }) {
+    setProfile(await saveCurrentProfile(details));
+  }
+
+  async function handleSaveAdminProfile(name: string) {
     setProfile(await saveCurrentProfile({ name, phone: profile?.phone || '', address: profile?.address || '' }));
   }
 
@@ -327,7 +331,7 @@ export default function App() {
         case 'admin-inventory': return <InventoryPage products={products} onAdjustStock={handleStockChange} />;
         case 'admin-reports': return <ReportsPage products={products} orders={adminOrders} customers={adminCustomers} />;
         case 'admin-staff': return <StaffPage staff={adminStaff} onChangeAccess={handleChangeAccountAccess} onCreateStaff={handleCreateStaff} />;
-        case 'admin-profile': return <AdminProfilePage profile={profile} onSave={handleSaveProfile} onUpdatePassword={handleChangePassword} />;
+        case 'admin-profile': return <AdminProfilePage profile={profile} onSave={handleSaveAdminProfile} onUpdatePassword={handleChangePassword} />;
         case 'admin-settings': return <SettingsPage />;
         default: return <DashboardPage products={products} orders={adminOrders} onNavigate={navigate} />;
       }

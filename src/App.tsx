@@ -252,8 +252,8 @@ export default function App() {
     setAdminOrders(await updateOrderPaymentStatus(orderId, status));
   }
 
-  async function handleSaveProfile(details: { name: string; phone: string; address: string }) {
-    setProfile(await saveCurrentProfile(details));
+  async function handleSaveProfile(name: string) {
+    setProfile(await saveCurrentProfile({ name, phone: profile?.phone || '', address: profile?.address || '' }));
   }
 
   async function handleSaveCustomer(details: { id: string; name: string; phone: string; address: string }) {

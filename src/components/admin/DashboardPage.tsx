@@ -2,7 +2,7 @@ import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
 import type { View, Product } from '../../types';
-import type { AdminOrder } from '../../lib/database';
+import { fetchHistoricalSampleOrders, type AdminOrder, type SampleDashboardOrder } from '../../lib/database';
 
 interface DashboardPageProps {
   products: Product[];
@@ -18,26 +18,39 @@ const statusColors: Record<string, string> = {
 };
 
 export default function DashboardPage({ products, orders, onNavigate }: DashboardPageProps) {
+  const [selectedYear, setSelectedYear] = useState('all');
+  const [sampleOrders, setSampleOrders] = useState<SampleDashboardOrder[]>([]);
+  const [sampleLoading, setSampleLoading] = useState(true);
+  const [sampleError, setSampleError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    fetchHistoricalSampleOrders()
+      .then(rows => { if (active) setSampleOrders(rows); })
+      .catch(error => { if (active) setSampleError(error instanceof Error ? error.message : 'Unable to load historical sample data.'); })
+      .finally(() => { if (active) setSampleLoading(false); });
+    return () => { active = false; };
+  }, []);
   const totalSales = orders.filter(order => order.status === 'Completed' && order.paymentStatus === 'Paid').reduce((sum, order) => sum + order.total, 0);
   const totalUnits = products.reduce((sum, product) => sum + product.stock, 0);
   const lowStock = products.filter(product => product.stock <= product.reorderLevel).length;
-  const monthly = Array.from({ length: 6 }, (_, index) => {
-    const date = new Date();
-    date.setDate(1);
-    date.setMonth(date.getMonth() - (5 - index));
-    const key = date.toISOString().slice(0, 7);
-    return {
-      month: date.toLocaleString('en', { month: 'short' }),
-      sales: orders.filter(order => order.date.startsWith(key) && order.status === 'Completed' && order.paymentStatus === 'Paid')
-        .reduce((sum, order) => sum + order.total, 0),
-    };
-  });
-  const topProducts = products.map(product => ({
-    name: product.name,
-    quantity: orders.flatMap(order => order.items)
-      .filter(item => item.product.name === product.name)
-      .reduce((sum, item) => sum + item.quantity, 0),
-  })).sort((a, b) => b.quantity - a.quantity).slice(0, 5);
+  const selectedSampleOrders = selectedYear === 'all'
+    ? sampleOrders
+    : sampleOrders.filter(order => new Date(order.createdAt).getUTCFullYear() === Number(selectedYear));
+  const monthly = Array.from({ length: 12 }, (_, index) => ({
+    month: new Date(Date.UTC(2024, index, 1)).toLocaleString('en', { month: 'short', timeZone: 'UTC' }),
+    sales: selectedSampleOrders
+      .filter(order => new Date(order.createdAt).getUTCMonth() === index)
+      .reduce((sum, order) => sum + order.total, 0),
+  }));
+  const productTotals = new Map<string, number>();
+  selectedSampleOrders.forEach(order => order.items.forEach(item => {
+    productTotals.set(item.productName, (productTotals.get(item.productName) || 0) + item.quantity);
+  }));
+  const topProducts = [...productTotals.entries()]
+    .map(([name, quantity]) => ({ name, quantity }))
+    .sort((a, b) => b.quantity - a.quantity)
+    .slice(0, 5);
   const stats = [
     { label: 'Products', value: products.length, sub: 'Live catalog products', icon: '📦', color: 'text-amber-600' },
     { label: 'Orders', value: orders.length, sub: 'Customer orders saved', icon: '🛒', color: 'text-sky-600' },
@@ -73,11 +86,29 @@ export default function DashboardPage({ products, orders, onNavigate }: Dashboar
         ))}
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-bold text-stone-800 font-display">Historical Dashboard Charts</h2>
+          <p className="text-xs text-stone-400">Generated sample data for demonstration only</p>
+        </div>
+        <label className="flex items-center gap-2 text-sm font-medium text-stone-600">
+          Year
+          <select value={selectedYear} onChange={event => setSelectedYear(event.target.value)} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-700 focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <option value="all">All Years</option>
+            <option value="2023">2023</option>
+            <option value="2024">2024</option>
+            <option value="2025">2025</option>
+            <option value="2026">2026</option>
+          </select>
+        </label>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white rounded-2xl border border-stone-200 p-5">
           <h2 className="font-bold text-stone-800 font-display">Sales by Month</h2>
-          <p className="text-xs text-stone-400 mb-4">Based on saved orders in the last six months</p>
+          <p className="text-xs text-stone-400 mb-4">{selectedYear === 'all' ? 'Sample sales grouped by month across all years' : `Sample sales for ${selectedYear}`}</p>
           <ResponsiveContainer width="100%" height={240}>
+            {sampleLoading ? <p className="text-sm text-stone-400 py-16 text-center">Loading historical sample data...</p> : sampleError ? <p className="text-sm text-red-500 py-16 text-center">{sampleError}</p> : <ResponsiveContainer width="100%" height={240}>
             <AreaChart data={monthly} margin={{ top: 5, right: 5, left: -10, bottom: 0 }}>
               <defs><linearGradient id="liveSalesGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#F59E0B" stopOpacity={0.3} /><stop offset="95%" stopColor="#F59E0B" stopOpacity={0} /></linearGradient></defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#F5F5F4" />
@@ -86,13 +117,13 @@ export default function DashboardPage({ products, orders, onNavigate }: Dashboar
               <Tooltip formatter={(value: unknown) => [`₱${Number(value).toLocaleString()}`, 'Sales']} />
               <Area type="monotone" dataKey="sales" stroke="#F59E0B" strokeWidth={2.5} fill="url(#liveSalesGradient)" />
             </AreaChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer>}
         </div>
 
         <div className="bg-white rounded-2xl border border-stone-200 p-5">
           <h2 className="font-bold text-stone-800 font-display">Top Products</h2>
-          <p className="text-xs text-stone-400 mb-4">Units ordered, based on saved order items</p>
-          {topProducts.length ? (
+          <p className="text-xs text-stone-400 mb-4">Sample units ordered {selectedYear === 'all' ? 'across all years' : `in ${selectedYear}`}</p>
+          {sampleLoading ? <p className="text-sm text-stone-400 py-16 text-center">Loading historical sample data...</p> : sampleError ? <p className="text-sm text-red-500 py-16 text-center">{sampleError}</p> : topProducts.length ? (
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={topProducts} layout="vertical" margin={{ top: 5, right: 10, left: 12, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#F5F5F4" />

@@ -7,11 +7,6 @@ interface StaffPageProps {
   onCreateStaff: (details: { fullName: string; email: string; password: string; phone: string; role: string }) => Promise<void>;
 }
 
-const roleLabels: Record<string, string> = {
-  admin: 'Admin',
-  sales_manager: 'Sales Manager',
-  inventory_manager: 'Inventory Manager',
-};
 const roleColors: Record<string, string> = {
   admin: 'bg-amber-100 text-amber-800',
   sales_manager: 'bg-sky-100 text-sky-700',

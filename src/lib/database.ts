@@ -184,7 +184,7 @@ export async function signIn(email: string, password: string) {
     await client.auth.signOut();
     throw new Error('This account is inactive. Please contact the administrator.');
   }
-  const isAdmin = ['admin', 'manager', 'staff'].includes(profile.role);
+  const isAdmin = ['admin', 'sales_manager', 'inventory_manager'].includes(profile.role);
   return { user: data.user, isAdmin };
 }
 
@@ -341,7 +341,7 @@ export async function fetchAdminStaff(): Promise<AppProfile[]> {
   const { data, error } = await client
     .from('profiles')
     .select('id,full_name,email,phone,address,role,is_active,created_at')
-    .in('role', ['admin','manager','staff'])
+    .in('role', ['admin','sales_manager','inventory_manager'])
     .order('created_at',{ascending:false});
   if (error) throw error;
   return (data || []).map(mapProfile);
@@ -367,6 +367,19 @@ export async function updateAccountAccess(userId: string, role: string, isActive
   });
   if (error) throw error;
   return Promise.all([fetchAdminCustomers(), fetchAdminStaff()]);
+}
+
+export async function createStaffAccount(details: {
+  fullName: string;
+  email: string;
+  password: string;
+  phone: string;
+  role: 'sales_manager' | 'inventory_manager';
+}) {
+  const client = requireSupabase();
+  const { error } = await client.functions.invoke('create-staff-account', { body: details });
+  if (error) throw error;
+  return fetchAdminStaff();
 }
 
 export async function saveProduct(details: {

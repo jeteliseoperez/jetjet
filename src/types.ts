@@ -70,6 +70,8 @@ export interface Order {
   status: 'Completed' | 'Processing' | 'Pending' | 'Cancelled';
   paymentMethod: string;
   deliveryAddress: string;
+  databaseId?: string;
+  cancellationReason?: string | null;
 }
 
 export interface Staff {

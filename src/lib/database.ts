@@ -240,7 +240,7 @@ export async function fetchMyOrders(): Promise<Order[]> {
 
   const { data: rows, error } = await client
     .from('orders')
-    .select('id,order_number,status,total,payment_method,delivery_address,created_at')
+    .select('id,order_number,status,subtotal,shipping_fee,total,payment_method,delivery_address,created_at')
     .eq('customer_id', authData.user.id)
     .order('created_at', { ascending: false });
   if (error) throw error;
@@ -255,6 +255,8 @@ export async function fetchMyOrders(): Promise<Order[]> {
   return rows.map(row => ({
     id: row.order_number,
     items: (items || []).filter(item => item.order_id === row.id).map(mapOrderItem),
+    subtotal: Number(row.subtotal),
+    shippingFee: Number(row.shipping_fee),
     total: Number(row.total),
     date: localDate(row.created_at),
     status: displayOrderStatus(row.status),

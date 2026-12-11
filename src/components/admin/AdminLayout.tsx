@@ -106,7 +106,7 @@ export default function AdminLayout({ children, currentView, onNavigate, onShowL
           <p className="px-3 text-xs font-semibold text-stone-500 uppercase tracking-widest mb-2 font-display">
             Management
           </p>
-          {NAV_ITEMS.map(item => (
+          {visibleNavItems.map(item => (
             <button
               key={item.view}
               onClick={() => onNavigate(item.view)}
@@ -124,7 +124,7 @@ export default function AdminLayout({ children, currentView, onNavigate, onShowL
 
         {/* Bottom section */}
         <div className="px-3 py-3 border-t border-stone-700 space-y-0.5">
-          {BOTTOM_NAV.map(item => (
+          {visibleBottomNav.map(item => (
             <button
               key={item.view}
               onClick={() => onNavigate(item.view)}

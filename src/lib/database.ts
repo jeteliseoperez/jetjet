@@ -68,6 +68,7 @@ function mapProduct(row: any): Product {
     reorderLevel: Number(row.reorder_level || 0),
     lastUpdated: row.updated_at?.slice(0, 10) || '',
     variants,
+    isArchived: Boolean(row.is_archived),
   };
 }
 
@@ -93,6 +94,7 @@ function mapOrderItem(item: any): CartItem {
     reorderLevel: 0,
     lastUpdated: '',
     variants: [variant],
+    isArchived: false,
   };
   return { product, variant, quantity: Number(item.quantity) };
 }
@@ -130,6 +132,17 @@ function mapProfile(row: any): AppProfile {
 }
 
 export async function fetchProducts(): Promise<Product[]> {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from('products')
+    .select('*, product_variants(*)')
+    .eq('is_archived', false)
+    .order('created_at');
+  if (error) throw error;
+  return (data ?? []).map(mapProduct);
+}
+
+export async function fetchAdminProducts(): Promise<Product[]> {
   const client = requireSupabase();
   const { data, error } = await client
     .from('products')
@@ -427,14 +440,21 @@ export async function saveProduct(details: {
     p_variants: variants,
   });
   if (error) throw error;
-  return fetchProducts();
+  return fetchAdminProducts();
 }
 
-export async function deactivateProduct(databaseId: string) {
+export async function archiveProduct(databaseId: string) {
   const client = requireSupabase();
-  const { error } = await client.from('products').update({ status: 'inactive' }).eq('id', databaseId);
+  const { error } = await client.from('products').update({ is_archived: true }).eq('id', databaseId);
   if (error) throw error;
-  return fetchProducts();
+  return fetchAdminProducts();
+}
+
+export async function restoreProduct(databaseId: string) {
+  const client = requireSupabase();
+  const { error } = await client.from('products').update({ is_archived: false }).eq('id', databaseId);
+  if (error) throw error;
+  return fetchAdminProducts();
 }
 
 export async function adjustProductStock(
@@ -451,7 +471,7 @@ export async function adjustProductStock(
     p_note: note || null,
   });
   if (error) throw error;
-  return fetchProducts();
+  return fetchAdminProducts();
 }
 
 export async function cancelCustomerOrder(databaseId: string, reason: string) {

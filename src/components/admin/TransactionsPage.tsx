@@ -161,13 +161,14 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus, onUpdate
               <select value={selectedOrder.paymentStatus} disabled={updatingId === selectedOrder.databaseId} onChange={event => changePaymentStatus(selectedOrder, event.target.value as AdminOrder['paymentStatus'])} className="w-full border border-stone-200 rounded-xl p-3 text-sm">
                 {['Pending', 'Paid', 'Failed', 'Refunded'].map(status => <option key={status}>{status}</option>)}
               </select>
-              <p className="text-xs text-stone-400 mt-1">Mark GCash as paid only after verifying the transfer. For Cash on Delivery, mark as paid after collection.</p>
+              <p className="text-xs text-stone-400 mt-1">For Cash on Delivery, mark as paid after collection.</p>
             </div>
             <div className="pt-3">
               <label className="block text-xs font-semibold text-stone-500 uppercase mb-2">Update order status</label>
-              <select value={selectedOrder.status} disabled={updatingId === selectedOrder.databaseId} onChange={event => changeOrderStatus(selectedOrder, event.target.value as Order['status'])} className="w-full border border-stone-200 rounded-xl p-3 text-sm">
-                {['Pending', 'Processing', 'Completed', 'Cancelled'].map(status => <option key={status}>{status}</option>)}
-              </select>
+              {selectedOrder.status === 'Cancelled' ? <div className="rounded-xl bg-red-50 border border-red-100 p-3 text-sm font-semibold text-red-700">Cancelled</div> : <select value={selectedOrder.status} disabled={updatingId === selectedOrder.databaseId} onChange={event => changeOrderStatus(selectedOrder, event.target.value as Order['status'])} className="w-full border border-stone-200 rounded-xl p-3 text-sm">
+                {['Pending', 'Processing', 'Completed'].map(status => <option key={status}>{status}</option>)}
+              </select>}
+              {selectedOrder.cancellationReason && <div className="mt-3 rounded-xl bg-red-50 p-3"><p className="text-xs font-semibold uppercase text-red-600">Customer cancellation reason</p><p className="text-sm text-red-800 mt-1">{selectedOrder.cancellationReason}</p></div>}
               {updatingId === selectedOrder.databaseId && <p className="text-xs text-stone-400 mt-2">Saving status…</p>}
             </div>
           </div>

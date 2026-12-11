@@ -459,6 +459,15 @@ export async function archiveProduct(databaseId: string) {
 
 export async function restoreProduct(databaseId: string) {
   const client = requireSupabase();
+  const { data: product, error: fetchError } = await client
+    .from('products')
+    .select('stock')
+    .eq('id', databaseId)
+    .single();
+  if (fetchError) throw fetchError;
+  if (Number(product.stock) <= 0) {
+    throw new Error('This product cannot be restored while its total stock is 0. Restock at least one pack first.');
+  }
   const { error } = await client.from('products').update({ is_archived: false, status: 'active' }).eq('id', databaseId);
   if (error) throw error;
   return fetchAdminProducts();

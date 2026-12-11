@@ -240,7 +240,7 @@ export async function fetchMyOrders(): Promise<Order[]> {
 
   const { data: rows, error } = await client
     .from('orders')
-    .select('id,order_number,status,subtotal,shipping_fee,total,payment_method,delivery_address,created_at')
+    .select('id,order_number,status,subtotal,shipping_fee,total,payment_method,delivery_address,cancellation_reason,created_at')
     .eq('customer_id', authData.user.id)
     .order('created_at', { ascending: false });
   if (error) throw error;
@@ -254,6 +254,8 @@ export async function fetchMyOrders(): Promise<Order[]> {
 
   return rows.map(row => ({
     id: row.order_number,
+    databaseId: row.id,
+    cancellationReason: row.cancellation_reason,
     items: (items || []).filter(item => item.order_id === row.id).map(mapOrderItem),
     subtotal: Number(row.subtotal),
     shippingFee: Number(row.shipping_fee),
@@ -269,7 +271,7 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
   const client = requireSupabase();
   const { data: rows, error } = await client
     .from('orders')
-    .select('id,order_number,customer_id,status,subtotal,shipping_fee,total,payment_method,delivery_address,contact_number,created_at')
+    .select('id,order_number,customer_id,status,subtotal,shipping_fee,total,payment_method,delivery_address,contact_number,cancellation_reason,created_at')
     .order('created_at', { ascending: false });
   if (error) throw error;
   if (!rows?.length) return [];
@@ -310,6 +312,7 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
       status: displayOrderStatus(row.status),
       paymentMethod: row.payment_method,
       deliveryAddress: row.delivery_address,
+      cancellationReason: row.cancellation_reason,
     };
   });
 }
@@ -425,6 +428,12 @@ export async function adjustProductStock(
   });
   if (error) throw error;
   return fetchProducts();
+}
+
+export async function cancelCustomerOrder(databaseId: string, reason: string) {
+  const client = requireSupabase();
+  const { error } = await client.rpc('cancel_customer_order', { p_order_id: databaseId, p_reason: reason });
+  if (error) throw error;
 }
 
 export async function updateOrderStatus(databaseId: string, status: Order['status']) {

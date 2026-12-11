@@ -54,11 +54,15 @@ export default function ReportsPage({products,orders,customers}:ReportsPageProps
     return {name:product.name,units:items.reduce((sum,item)=>sum+item.quantity,0),revenue:items.reduce((sum,item)=>sum+item.variant.price*item.quantity,0)};
   }).sort((a,b)=>b.units-a.units),[products,periodOrders]);
 
-  const monthlySales=useMemo(()=>Array.from({length:6},(_,index)=>{
-    const date=new Date(`${today}T12:00:00`);date.setDate(1);date.setMonth(date.getMonth()-(5-index));
-    const monthKey=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
-    return {month:date.toLocaleString('en',{month:'short'}),revenue:orders.filter(order=>orderDay(order).startsWith(monthKey)&&order.status==='Completed'&&(order.isSample||order.paymentStatus==='Paid')).reduce((sum,order)=>sum+order.total,0)};
-  }),[orders,today]);
+  const monthlySales=useMemo(()=>{
+    const current=new Date(`${today}T12:00:00`);
+    const monthCount=(current.getFullYear()-2023)*12+current.getMonth()+1;
+    return Array.from({length:monthCount},(_,index)=>{
+      const date=new Date(2023, index, 1);
+      const monthKey=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
+      return {month:date.toLocaleString('en',{month:'short',year:'2-digit'}),revenue:orders.filter(order=>orderDay(order).startsWith(monthKey)&&order.status==='Completed'&&(order.isSample||order.paymentStatus==='Paid')).reduce((sum,order)=>sum+order.total,0)};
+    });
+  },[orders,today]);
 
   const inventoryTotal=products.reduce((sum,product)=>sum+product.stock,0);
   const inventoryValue=products.reduce((sum,product)=>sum+product.variants.reduce((variantSum,variant)=>variantSum+variant.stock*variant.price,0),0);

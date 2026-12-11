@@ -4,7 +4,7 @@ import type { AppProfile } from '../../lib/database';
 interface StaffPageProps {
   staff: AppProfile[];
   onChangeAccess: (userId: string, role: string, isActive: boolean) => Promise<void>;
-  onCreateStaff: (details: { fullName: string; email: string; password: string; phone: string; role: string }) => Promise<void>;
+  onCreateStaff: (details: { fullName: string; email: string; password: string; phone: string; role: 'sales_manager' | 'inventory_manager' }) => Promise<void>;
 }
 
 const roleColors: Record<string, string> = {
@@ -21,7 +21,7 @@ export default function StaffPage({ staff, onChangeAccess, onCreateStaff }: Staf
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState('sales_manager');
+  const [role, setRole] = useState<'sales_manager' | 'inventory_manager'>('sales_manager');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
 

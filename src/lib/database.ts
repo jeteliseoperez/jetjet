@@ -198,7 +198,7 @@ export async function signIn(email: string, password: string) {
   if (profileError) throw profileError;
   if (!profile.is_active || profile.is_sample) {
     await client.auth.signOut();
-    throw new Error('This account is inactive. Please contact the administrator.');
+    throw new Error('This account is inactive.');
   }
   const isAdmin = ['admin', 'sales_manager', 'inventory_manager'].includes(profile.role);
   return { user: data.user, isAdmin };

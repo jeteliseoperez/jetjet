@@ -107,10 +107,10 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus, onUpdate
           </select>
           <select value={paymentFilter} onChange={event => setPaymentFilter(event.target.value)} className="border border-stone-200 rounded-xl px-3 py-2 text-sm bg-stone-50">
             <option value="All">All Payments</option>
-            {['GCash', 'Cash on Delivery'].map(method => <option key={method}>{method}</option>)}
+            {['GCash', 'Cash on Delivery', 'Sample only'].map(method => <option key={method}>{method}</option>)}
           </select>
           <select value={paymentStatusFilter} onChange={event => setPaymentStatusFilter(event.target.value)} className="border border-stone-200 rounded-xl px-3 py-2 text-sm bg-stone-50">
-            {['All', 'Pending', 'Paid', 'Failed', 'Refunded'].map(status => <option key={status}>{status}</option>)}
+            {['All', 'Pending', 'Paid', 'Failed', 'Refunded', 'Sample'].map(status => <option key={status}>{status}</option>)}
           </select>
         </div>
         {filtered.length === 0 ? (

@@ -164,7 +164,6 @@ export default function TransactionsPage({ orders, onUpdateOrderStatus, onUpdate
                 {['Pending', 'Paid', 'Failed', 'Refunded'].map(status => <option key={status}>{status}</option>)}
               </select>
               <p className="text-xs text-stone-400 mt-1">For Cash on Delivery, mark as paid after collection.</p>
-            </div>
             <div className="pt-3">
               <label className="block text-xs font-semibold text-stone-500 uppercase mb-2">Update order status</label>
               {selectedOrder.status === 'Cancelled' ? <div className="rounded-xl bg-red-50 border border-red-100 p-3 text-sm font-semibold text-red-700">Cancelled</div> : <select value={selectedOrder.status} disabled={updatingId === selectedOrder.databaseId} onChange={event => changeOrderStatus(selectedOrder, event.target.value as Order['status'])} className="w-full border border-stone-200 rounded-xl p-3 text-sm">

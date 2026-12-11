@@ -4,7 +4,7 @@ import type { AppProfile } from '../../lib/database';
 interface StaffPageProps {
   staff: AppProfile[];
   onChangeAccess: (userId: string, role: string, isActive: boolean) => Promise<void>;
-  onCreateStaff: (details: { fullName: string; email: string; password: string; phone: string; role: 'sales_manager' | 'inventory_manager' }) => Promise<void>;
+  onCreateStaff: (details: { fullName: string; email: string; password: string; role: 'sales_manager' | 'inventory_manager' }) => Promise<void>;
 }
 
 const roleColors: Record<string, string> = {
@@ -19,8 +19,8 @@ export default function StaffPage({ staff, onChangeAccess, onCreateStaff }: Staf
   const [showCreate, setShowCreate] = useState(false);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [role, setRole] = useState<'sales_manager' | 'inventory_manager'>('sales_manager');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
@@ -33,8 +33,8 @@ export default function StaffPage({ staff, onChangeAccess, onCreateStaff }: Staf
   function resetCreateForm() {
     setFullName('');
     setEmail('');
-    setPhone('');
     setPassword('');
+    setConfirmPassword('');
     setRole('sales_manager');
     setCreateError('');
   }
@@ -42,13 +42,17 @@ export default function StaffPage({ staff, onChangeAccess, onCreateStaff }: Staf
   async function createStaff(event: React.FormEvent) {
     event.preventDefault();
     setCreateError('');
+    if (password !== confirmPassword) {
+      setCreateError('Passwords do not match.');
+      return;
+    }
     if (password.length < 8) {
       setCreateError('Password must be at least 8 characters long.');
       return;
     }
     setCreating(true);
     try {
-      await onCreateStaff({ fullName, email, password, phone, role });
+      await onCreateStaff({ fullName, email, password, role });
       resetCreateForm();
       setShowCreate(false);
       window.alert('Staff account created successfully. The account can now sign in.');
@@ -167,8 +171,8 @@ export default function StaffPage({ staff, onChangeAccess, onCreateStaff }: Staf
               {createError && <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">{createError}</div>}
               <div><label className="block text-xs font-semibold text-stone-600 mb-1.5">Full Name</label><input required value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Enter staff member's full name" className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm" /></div>
               <div><label className="block text-xs font-semibold text-stone-600 mb-1.5">Email Address</label><input required type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="staff@example.com" className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm" /></div>
-              <div><label className="block text-xs font-semibold text-stone-600 mb-1.5">Phone Number <span className="font-normal text-stone-400">(optional)</span></label><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Enter phone number" className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm" /></div>
-              <div><label className="block text-xs font-semibold text-stone-600 mb-1.5">Temporary Password</label><input required type="password" minLength={8} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm" /><p className="text-xs text-stone-400 mt-1">Share the login details securely with the staff member.</p></div>
+              <div><label className="block text-xs font-semibold text-stone-600 mb-1.5">Password</label><input required type="password" minLength={8} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm" /><p className="text-xs text-stone-400 mt-1">Share the login details securely with the staff member.</p></div>
+              <div><label className="block text-xs font-semibold text-stone-600 mb-1.5">Confirm Password</label><input required type="password" minLength={8} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Re-enter password" className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm" /></div>
               <div><label className="block text-xs font-semibold text-stone-600 mb-1.5">Assign Role</label><select value={role} onChange={e => setRole(e.target.value as 'sales_manager' | 'inventory_manager')} className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm bg-white"><option value="sales_manager">Sales Manager</option><option value="inventory_manager">Inventory Manager</option></select></div>
               <div className="flex justify-end gap-3 pt-2"><button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2.5 rounded-xl border border-stone-200 text-stone-600 text-sm font-semibold">Cancel</button><button type="submit" disabled={creating} className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white text-sm font-bold">{creating ? 'Creating...' : 'Create Staff Account'}</button></div>
             </form>

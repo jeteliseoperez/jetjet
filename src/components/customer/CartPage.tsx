@@ -58,7 +58,7 @@ export default function CartPage({ cart, onNavigate, onUpdateQty, onRemove }: Ca
             </div>
             <div className="border-t border-stone-200 mt-3 pt-3 flex justify-between"><span className="font-bold text-stone-900">Total</span><span className="font-bold text-amber-600 text-xl">₱{total.toFixed(2)}</span></div>
             <button onClick={() => onNavigate('checkout')} className="w-full mt-4 bg-amber-500 hover:bg-amber-600 text-white font-bold py-3.5 rounded-xl">Proceed to Checkout</button>
-            <div className="mt-4 space-y-2 text-xs text-stone-400"><p>Accepted payment methods:</p><p>• GCash</p><p>• Cash on Delivery</p></div>
+            <div className="mt-4 space-y-2 text-xs text-stone-400"><p>Accepted payment methods:</p><p>• Cash on Delivery</p></div>
           </div>
         </div>
       </div>

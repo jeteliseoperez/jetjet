@@ -11,8 +11,6 @@ export default function CustomersPage({ customers, onSave, onChangeAccess }: Cus
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [selected, setSelected] = useState<AdminCustomer | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ name: '', phone: '', address: '' });
   const [busy, setBusy] = useState(false);
 
   const filtered = useMemo(() => customers.filter(customer => {
@@ -21,19 +19,8 @@ export default function CustomersPage({ customers, onSave, onChangeAccess }: Cus
     return matches && (statusFilter === 'All' || (statusFilter === 'Active' ? customer.isActive : !customer.isActive));
   }), [customers, search, statusFilter]);
 
-  function openCustomer(customer: AdminCustomer, edit = false) {
+  function openCustomer(customer: AdminCustomer) {
     setSelected(customer);
-    setForm({ name: customer.name, phone: customer.phone, address: customer.address });
-    setEditing(edit);
-  }
-
-  async function saveCustomer() {
-    if (!selected) return;
-    if (!form.name.trim()) { window.alert('Customer name is required.'); return; }
-    setBusy(true);
-    try { await onSave({ id: selected.id, ...form }); setSelected(null); setEditing(false); }
-    catch (error) { window.alert(error instanceof Error ? error.message : 'Unable to save customer.'); }
-    finally { setBusy(false); }
   }
 
   async function toggleAccess(customer: AdminCustomer) {
@@ -70,7 +57,7 @@ export default function CustomersPage({ customers, onSave, onChangeAccess }: Cus
             <td className="px-5 py-4 text-xs text-stone-600">{customer.phone || '—'}</td><td className="px-5 py-4 text-xs text-stone-600">{customer.email || '—'}</td>
             <td className="px-5 py-4 font-semibold">{customer.totalOrders}</td><td className="px-5 py-4 font-semibold text-amber-600">₱{customer.totalSpending.toFixed(2)}</td>
             <td className="px-5 py-4"><span className={`text-xs px-2 py-1 rounded-full ${customer.isActive?'bg-green-100 text-green-700':'bg-red-100 text-red-700'}`}>{customer.isActive?'Active':'Inactive'}</span></td>
-            <td className="px-5 py-4"><div className="flex gap-2"><button onClick={()=>openCustomer(customer,false)} className="px-3 py-1.5 text-xs border border-amber-300 text-amber-700 rounded-lg">View</button>{!customer.isSample&&<><button onClick={()=>openCustomer(customer,true)} className="px-3 py-1.5 text-xs border border-stone-200 text-stone-600 rounded-lg">Edit</button><button disabled={busy} onClick={()=>toggleAccess(customer)} className="px-3 py-1.5 text-xs border border-red-200 text-red-600 rounded-lg disabled:opacity-40">{customer.isActive?'Deactivate':'Reactivate'}</button></>}</div></td>
+            <td className="px-5 py-4"><div className="flex gap-2"><button onClick={()=>openCustomer(customer)} className="px-3 py-1.5 text-xs border border-amber-300 text-amber-700 rounded-lg">View</button>{!customer.isSample&&<button disabled={busy} onClick={()=>toggleAccess(customer)} className="px-3 py-1.5 text-xs border border-red-200 text-red-600 rounded-lg disabled:opacity-40">{customer.isActive?'Deactivate':'Reactivate'}</button>}</div></td>
           </tr>)}</tbody>
         </table></div>}
         <div className="px-5 py-3 border-t border-stone-100 text-xs text-stone-500">Showing {filtered.length} of {customers.length} registered customers.</div>
@@ -80,14 +67,7 @@ export default function CustomersPage({ customers, onSave, onChangeAccess }: Cus
         <div className="flex justify-between items-start mb-5"><div><p className="text-xs text-stone-400">{selected.isSample?'Sample customer account':'Customer account'}</p><h2 className="text-xl font-bold text-stone-900">{selected.name || 'Customer'}</h2></div><button onClick={()=>setSelected(null)} className="text-stone-400 text-xl">×</button></div>
         <div className="space-y-3">
           <div><label className="text-xs text-stone-500">Email</label><p className="text-sm font-medium">{selected.email}</p></div>
-          {editing ? <>
-            <div><label className="text-xs text-stone-500">Full Name</label><input value={form.name} onChange={event=>setForm(value=>({...value,name:event.target.value}))} className="w-full border border-stone-200 rounded-xl p-3 text-sm" /></div>
-            <div><label className="text-xs text-stone-500">Phone</label><input value={form.phone} onChange={event=>setForm(value=>({...value,phone:event.target.value}))} className="w-full border border-stone-200 rounded-xl p-3 text-sm" /></div>
-            <div><label className="text-xs text-stone-500">Address</label><textarea value={form.address} onChange={event=>setForm(value=>({...value,address:event.target.value}))} rows={3} className="w-full border border-stone-200 rounded-xl p-3 text-sm" /></div>
-            <button disabled={busy} onClick={saveCustomer} className="w-full bg-amber-500 text-white font-bold py-3 rounded-xl disabled:opacity-50">{busy?'Saving…':'Save Customer Details'}</button>
-          </> : <>
-            <div><label className="text-xs text-stone-500">Phone</label><p className="text-sm">{selected.phone || '—'}</p></div><div><label className="text-xs text-stone-500">Address</label><p className="text-sm">{selected.address || '—'}</p></div><div><label className="text-xs text-stone-500">Orders / Total Spending</label><p className="text-sm">{selected.totalOrders} / ₱{selected.totalSpending.toFixed(2)}</p></div>{!selected.isSample&&<button onClick={()=>setEditing(true)} className="w-full border border-amber-300 text-amber-700 font-semibold py-3 rounded-xl">Edit Details</button>}{selected.isSample&&<p className="text-xs text-violet-700 bg-violet-50 rounded-xl p-3">Sample customer profile — account editing and access changes are disabled.</p>}
-          </>}
+          <div><label className="text-xs text-stone-500">Phone</label><p className="text-sm">{selected.phone || '—'}</p></div><div><label className="text-xs text-stone-500">Address</label><p className="text-sm">{selected.address || '—'}</p></div><div><label className="text-xs text-stone-500">Orders / Total Spending</label><p className="text-sm">{selected.totalOrders} / ₱{selected.totalSpending.toFixed(2)}</p></div>{selected.isSample&&<p className="text-xs text-violet-700 bg-violet-50 rounded-xl p-3">Sample customer profile — account editing and access changes are disabled.</p>}
         </div>
       </div></div>}
     </div>

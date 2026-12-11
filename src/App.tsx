@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { View, Product, ProductVariant, CartItem, Order, AppState } from './types';
 import {
   fetchProducts, submitOrder, fetchCurrentProfile, fetchMyOrders, fetchAdminOrders, cancelCustomerOrder,
-  fetchAdminCustomers, fetchAdminStaff, saveProduct, deactivateProduct,
+  fetchAdminCustomers, fetchAdminStaff, createStaffAccount, saveProduct, deactivateProduct,
   adjustProductStock, updateOrderStatus, updateOrderPaymentStatus, saveCurrentProfile, updateCurrentPassword,
   saveAdminCustomer, updateAccountAccess,
   type AppProfile, type AdminOrder, type AdminCustomer,
@@ -63,11 +63,21 @@ export default function App() {
   }
 
   async function refreshAdminData() {
-    const [loadedProducts, loadedOrders, loadedProfile, loadedCustomers, loadedStaff] = await Promise.all([
-      fetchProducts(), fetchAdminOrders(), fetchCurrentProfile(), fetchAdminCustomers(), fetchAdminStaff(),
-    ]);
-    setProducts(loadedProducts); setAdminOrders(loadedOrders); setProfile(loadedProfile);
-    setAdminCustomers(loadedCustomers); setAdminStaff(loadedStaff);
+    const loadedProfile = await fetchCurrentProfile();
+    if (!loadedProfile || !loadedProfile.isActive) throw new Error('This account is inactive.');
+    const loadedProducts = await fetchProducts();
+    setProfile(loadedProfile);
+    setProducts(loadedProducts);
+    if (loadedProfile.role === 'admin') {
+      const [loadedOrders, loadedCustomers, loadedStaff] = await Promise.all([fetchAdminOrders(), fetchAdminCustomers(), fetchAdminStaff()]);
+      setAdminOrders(loadedOrders); setAdminCustomers(loadedCustomers); setAdminStaff(loadedStaff);
+    } else if (loadedProfile.role === 'sales_manager') {
+      const [loadedOrders, loadedCustomers] = await Promise.all([fetchAdminOrders(), fetchAdminCustomers()]);
+      setAdminOrders(loadedOrders); setAdminCustomers(loadedCustomers); setAdminStaff([]);
+    } else if (loadedProfile.role === 'inventory_manager') {
+      setAdminOrders([]); setAdminCustomers([]); setAdminStaff([]);
+    } else throw new Error('This account does not have management access.');
+    return loadedProfile;
   }
 
   useEffect(() => {
@@ -84,19 +94,29 @@ export default function App() {
         }
         const loadedProfile = await fetchCurrentProfile();
         if (!loadedProfile || !loadedProfile.isActive) { await supabase.auth.signOut(); return; }
-        const isAdmin = ['admin', 'manager', 'staff'].includes(loadedProfile.role);
-        const [loadedProducts, loadedOrders] = await Promise.all([
-          fetchProducts(), isAdmin ? fetchAdminOrders() : fetchMyOrders(),
-        ]);
+        const isAdmin = ['admin', 'sales_manager', 'inventory_manager'].includes(loadedProfile.role);
+        const loadedProducts = await fetchProducts();
         if (!active) return;
         setProfile(loadedProfile); setProducts(loadedProducts);
-        if (isAdmin) {
-          const [loadedCustomers, loadedStaff] = await Promise.all([fetchAdminCustomers(), fetchAdminStaff()]);
+        if (isAdmin && loadedProfile.role === 'admin') {
+          const [loadedOrders, loadedCustomers, loadedStaff] = await Promise.all([fetchAdminOrders(), fetchAdminCustomers(), fetchAdminStaff()]);
           if (!active) return;
-          setAdminOrders(loadedOrders as AdminOrder[]);
-          setAdminCustomers(loadedCustomers); setAdminStaff(loadedStaff);
-        } else setCustomerOrders(loadedOrders as Order[]);
-        setState(s => ({ ...s, isLoggedIn: true, isAdmin, currentView: isAdmin ? 'admin-dashboard' : 'home' }));
+          setAdminOrders(loadedOrders); setAdminCustomers(loadedCustomers); setAdminStaff(loadedStaff);
+        } else if (isAdmin && loadedProfile.role === 'sales_manager') {
+          const [loadedOrders, loadedCustomers] = await Promise.all([fetchAdminOrders(), fetchAdminCustomers()]);
+          if (!active) return;
+          setAdminOrders(loadedOrders); setAdminCustomers(loadedCustomers); setAdminStaff([]);
+        } else if (isAdmin) {
+          setAdminOrders([]); setAdminCustomers([]); setAdminStaff([]);
+        } else {
+          const loadedOrders = await fetchMyOrders();
+          if (!active) return;
+          setCustomerOrders(loadedOrders);
+        }
+        const initialView: View = loadedProfile.role === 'sales_manager' ? 'admin-customers'
+          : loadedProfile.role === 'inventory_manager' ? 'admin-products'
+          : isAdmin ? 'admin-dashboard' : 'home';
+        setState(s => ({ ...s, isLoggedIn: true, isAdmin, currentView: initialView }));
       } catch (error) {
         console.error('Unable to restore the session:', error);
       }
@@ -106,11 +126,18 @@ export default function App() {
   }, []);
 
   function navigate(view: View) {
-    setState(s => ({ ...s, currentView: view, showLogoutModal: false }));
-    if (state.isAdmin && (view === 'admin-dashboard' || view === 'admin-transactions' || view === 'admin-reports')) {
-      refreshAdminData().catch(error => console.error('Unable to refresh admin data:', error));
+    let destination = view;
+    if (state.isAdmin && profile) {
+      const role = profile.role;
+      const allowed = role === 'admin' ? ADMIN_VIEWS.includes(view)
+        : role === 'sales_manager' ? ['admin-customers', 'admin-transactions', 'admin-reports', 'admin-profile'].includes(view)
+        : role === 'inventory_manager' ? ['admin-products', 'admin-add-product', 'admin-edit-product', 'admin-inventory', 'admin-profile'].includes(view)
+        : false;
+      if (!allowed) destination = role === 'sales_manager' ? 'admin-customers' : role === 'inventory_manager' ? 'admin-products' : 'admin-dashboard';
     }
-    if (!state.isAdmin && view === 'my-orders') {
+    setState(s => ({ ...s, currentView: destination, showLogoutModal: false }));
+    if (state.isAdmin && ADMIN_VIEWS.includes(destination)) refreshAdminData().catch(error => console.error('Unable to refresh management data:', error));
+    if (!state.isAdmin && destination === 'my-orders') {
       Promise.all([fetchMyOrders(), fetchProducts()])
         .then(([loadedOrders, loadedProducts]) => { setCustomerOrders(loadedOrders); setProducts(loadedProducts); })
         .catch(error => console.error('Unable to refresh customer orders:', error));
@@ -120,7 +147,15 @@ export default function App() {
   async function handleLogin(isAdmin: boolean) {
     setState(s => ({ ...s, isLoggedIn: true, isAdmin }));
     try {
-      if (isAdmin) await refreshAdminData(); else await refreshCustomerData();
+      if (isAdmin) {
+        const loadedProfile = await refreshAdminData();
+        const initialView: View = loadedProfile.role === 'sales_manager' ? 'admin-customers'
+          : loadedProfile.role === 'inventory_manager' ? 'admin-products' : 'admin-dashboard';
+        setState(s => ({ ...s, currentView: initialView }));
+      } else {
+        await refreshCustomerData();
+        setState(s => ({ ...s, currentView: 'home' }));
+      }
     } catch (error) {
       console.error('Unable to load account data:', error);
       window.alert(error instanceof Error ? error.message : 'Unable to load account data.');
@@ -265,10 +300,9 @@ export default function App() {
     setAdminCustomers(loadedCustomers); setAdminStaff(loadedStaff);
   }
 
-  async function handlePromoteStaff(email: string) {
-    const account = adminCustomers.find(customer => customer.email.toLowerCase() === email.toLowerCase().trim());
-    if (!account) throw new Error('No registered customer account was found with that email. Ask the person to create a customer account first.');
-    await handleChangeAccountAccess(account.id, 'staff', true);
+  async function handleCreateStaff(details: { fullName: string; email: string; password: string; phone: string; role: 'sales_manager' | 'inventory_manager' }) {
+    const loadedStaff = await createStaffAccount(details);
+    setAdminStaff(loadedStaff);
   }
 
   async function handleChangePassword(password: string) {
@@ -292,7 +326,7 @@ export default function App() {
         case 'admin-transactions': return <TransactionsPage orders={adminOrders} onUpdateOrderStatus={handleUpdateOrderStatus} onUpdatePaymentStatus={handleUpdatePaymentStatus} />;
         case 'admin-inventory': return <InventoryPage products={products} onAdjustStock={handleStockChange} />;
         case 'admin-reports': return <ReportsPage products={products} orders={adminOrders} customers={adminCustomers} />;
-        case 'admin-staff': return <StaffPage staff={adminStaff} onChangeAccess={handleChangeAccountAccess} onPromoteStaff={handlePromoteStaff} />;
+        case 'admin-staff': return <StaffPage staff={adminStaff} onChangeAccess={handleChangeAccountAccess} onCreateStaff={handleCreateStaff} />;
         case 'admin-profile': return <AdminProfilePage profile={profile} onSave={handleSaveProfile} onUpdatePassword={handleChangePassword} />;
         case 'admin-settings': return <SettingsPage />;
         default: return <DashboardPage products={products} orders={adminOrders} onNavigate={navigate} />;

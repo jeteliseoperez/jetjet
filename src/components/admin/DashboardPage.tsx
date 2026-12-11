@@ -90,7 +90,6 @@ export default function DashboardPage({ products, orders, onNavigate }: Dashboar
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-bold text-stone-800 font-display">Historical Dashboard Charts</h2>
-          <p className="text-xs text-stone-400">Generated sample data for demonstration only</p>
         </div>
         <label className="flex items-center gap-2 text-sm font-medium text-stone-600">
           Year
@@ -139,7 +138,7 @@ export default function DashboardPage({ products, orders, onNavigate }: Dashboar
 
       <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
         <div className="px-6 py-4 border-b border-stone-100 flex items-center justify-between">
-          <div><h2 className="font-bold text-stone-800 font-display">Recent Orders</h2><p className="text-xs text-stone-400">Newest customer purchases</p></div>
+          <div><h2 className="font-bold text-stone-800 font-display">Recent Orders</h2></div>
           <button onClick={() => onNavigate('admin-transactions')} className="text-sm text-amber-600 font-semibold">See all</button>
         </div>
         {recentOrders.length === 0 ? (
@@ -167,7 +166,7 @@ export default function DashboardPage({ products, orders, onNavigate }: Dashboar
 
       <div className="bg-white rounded-2xl border border-stone-200 p-5">
         <div className="flex items-center justify-between mb-4">
-          <div><h2 className="font-bold text-stone-800 font-display">Inventory Snapshot</h2><p className="text-xs text-stone-400">Current quantities from Supabase</p></div>
+          <div><h2 className="font-bold text-stone-800 font-display">Inventory Snapshot</h2></div>
           <button onClick={() => onNavigate('admin-inventory')} className="text-sm text-amber-600 font-semibold">Manage inventory</button>
         </div>
         <div className="space-y-3">

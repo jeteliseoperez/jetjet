@@ -12,6 +12,7 @@ export interface AppProfile {
   role: string;
   isActive: boolean;
   createdAt: string;
+  isSample: boolean;
 }
 
 export interface AdminOrder extends Order {
@@ -21,7 +22,8 @@ export interface AdminOrder extends Order {
   contactNumber: string;
   subtotal: number;
   shippingFee: number;
-  paymentStatus: 'Pending' | 'Paid' | 'Failed' | 'Refunded';
+  paymentStatus: 'Pending' | 'Paid' | 'Failed' | 'Refunded' | 'Sample';
+  isSample: boolean;
 }
 
 export interface AdminCustomer extends AppProfile {
@@ -128,6 +130,7 @@ function mapProfile(row: any): AppProfile {
     role: row.role,
     isActive: row.is_active,
     createdAt: row.created_at,
+    isSample: Boolean(row.is_sample),
   };
 }
 
@@ -285,8 +288,7 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
   const client = requireSupabase();
   const { data: rows, error } = await client
     .from('orders')
-    .select('id,order_number,customer_id,status,subtotal,shipping_fee,total,payment_method,delivery_address,contact_number,cancellation_reason,created_at')
-    .eq('is_sample', false)
+    .select('id,order_number,customer_id,status,subtotal,shipping_fee,total,payment_method,delivery_address,contact_number,cancellation_reason,created_at,is_sample')
     .order('created_at', { ascending: false });
   if (error) throw error;
   if (!rows?.length) return [];
@@ -294,7 +296,7 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
   const customerIds = [...new Set(rows.map(row => row.customer_id))];
   const orderIds = rows.map(row => row.id);
   const [profilesResult, itemsResult, paymentsResult] = await Promise.all([
-    client.from('profiles').select('id,full_name,email,phone').in('id', customerIds),
+    client.from('profiles').select('id,full_name,email,phone,is_sample').in('id', customerIds),
     client.from('order_items').select('id,order_id,product_id,product_name,variant_id,variant_label,weight_grams,unit_price,quantity').in('order_id', orderIds),
     client.from('payments').select('order_id,status').in('order_id', orderIds),
   ]);
@@ -316,12 +318,13 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
       items: items.filter(item => item.order_id === row.id).map(mapOrderItem),
       subtotal: Number(row.subtotal),
       shippingFee: Number(row.shipping_fee),
-      paymentStatus: ({
+      paymentStatus: row.is_sample ? 'Sample' : ({
         pending: 'Pending',
         paid: 'Paid',
         failed: 'Failed',
         refunded: 'Refunded',
-      } as const)[payments.find(payment => payment.order_id === row.id)?.status as 'pending' | 'paid' | 'failed' | 'refunded'] || 'Pending',
+      } as const)[payments.find(payment => payment.order_id === row.id)?.status as 'pending' | 'paid' | 'failed' | 'refunded'] || 'Pending'),
+      isSample: Boolean(row.is_sample),
       total: Number(row.total),
       date: localDate(row.created_at),
       status: displayOrderStatus(row.status),
@@ -335,8 +338,8 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
 export async function fetchAdminCustomers(): Promise<AdminCustomer[]> {
   const client = requireSupabase();
   const [profilesResult, ordersResult] = await Promise.all([
-    client.from('profiles').select('id,full_name,email,phone,address,role,is_active,created_at').eq('role','customer').eq('is_sample',false).order('created_at',{ascending:false}),
-    client.from('orders').select('customer_id,total,status').eq('is_sample',false),
+    client.from('profiles').select('id,full_name,email,phone,address,role,is_active,created_at,is_sample').eq('role','customer').order('created_at',{ascending:false}),
+    client.from('orders').select('customer_id,total,status,is_sample'),
   ]);
   if (profilesResult.error) throw profilesResult.error;
   if (ordersResult.error) throw ordersResult.error;

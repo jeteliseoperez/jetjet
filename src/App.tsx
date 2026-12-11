@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { View, Product, ProductVariant, CartItem, Order, AppState } from './types';
 import {
-  fetchProducts, submitOrder, fetchCurrentProfile, fetchMyOrders, fetchAdminOrders, cancelCustomerOrder,
-  fetchAdminCustomers, fetchAdminStaff, createStaffAccount, saveProduct, deactivateProduct,
+  fetchProducts, fetchAdminProducts, submitOrder, fetchCurrentProfile, fetchMyOrders, fetchAdminOrders, cancelCustomerOrder,
+  fetchAdminCustomers, fetchAdminStaff, createStaffAccount, saveProduct, archiveProduct, restoreProduct,
   adjustProductStock, updateOrderStatus, updateOrderPaymentStatus, saveCurrentProfile, updateCurrentPassword,
   saveAdminCustomer, updateAccountAccess,
   type AppProfile, type AdminOrder, type AdminCustomer,
@@ -65,7 +65,7 @@ export default function App() {
   async function refreshAdminData() {
     const loadedProfile = await fetchCurrentProfile();
     if (!loadedProfile || !loadedProfile.isActive) throw new Error('This account is inactive.');
-    const loadedProducts = await fetchProducts();
+    const loadedProducts = await fetchAdminProducts();
     setProfile(loadedProfile);
     setProducts(loadedProducts);
     if (loadedProfile.role === 'admin') {
@@ -95,7 +95,7 @@ export default function App() {
         const loadedProfile = await fetchCurrentProfile();
         if (!loadedProfile || !loadedProfile.isActive) { await supabase.auth.signOut(); return; }
         const isAdmin = ['admin', 'sales_manager', 'inventory_manager'].includes(loadedProfile.role);
-        const loadedProducts = await fetchProducts();
+        const loadedProducts = isAdmin ? await fetchAdminProducts() : await fetchProducts();
         if (!active) return;
         setProfile(loadedProfile); setProducts(loadedProducts);
         if (isAdmin && loadedProfile.role === 'admin') {
@@ -263,9 +263,14 @@ export default function App() {
     setState(s => ({ ...s, currentView: 'admin-products', editingProduct: null }));
   }
 
-  async function handleDeactivateProduct(product: Product) {
-    if (!product.databaseId || !window.confirm(`Deactivate ${product.name}? It will be hidden from the customer catalog; its past order records will stay.`)) return;
-    setProducts(await deactivateProduct(product.databaseId));
+  async function handleArchiveProduct(product: Product) {
+    if (!product.databaseId) throw new Error('This product is missing its database ID.');
+    setProducts(await archiveProduct(product.databaseId));
+  }
+
+  async function handleRestoreProduct(product: Product) {
+    if (!product.databaseId) throw new Error('This product is missing its database ID.');
+    setProducts(await restoreProduct(product.databaseId));
   }
 
   async function handleStockChange(variantId: string, quantityChange: number, movementType: 'restock' | 'adjustment', note: string) {
@@ -323,12 +328,12 @@ export default function App() {
     const adminContent = (() => {
       switch (currentView) {
         case 'admin-dashboard': return <DashboardPage products={products} orders={adminOrders} onNavigate={navigate} />;
-        case 'admin-products': return <ProductsPage products={products} onNavigate={navigate} onEditProduct={setEditingProduct} onDeleteProduct={handleDeactivateProduct} />;
+        case 'admin-products': return <ProductsPage products={products} onNavigate={navigate} onEditProduct={setEditingProduct} onArchiveProduct={handleArchiveProduct} onRestoreProduct={handleRestoreProduct} />;
         case 'admin-add-product': return <AddProductPage onNavigate={navigate} onSave={handleSaveProduct} />;
         case 'admin-edit-product': return <EditProductPage product={editingProduct} onNavigate={navigate} onSave={handleSaveProduct} />;
         case 'admin-customers': return <CustomersPage customers={adminCustomers} onSave={handleSaveCustomer} onChangeAccess={handleChangeAccountAccess} />;
         case 'admin-transactions': return <TransactionsPage orders={adminOrders} onUpdateOrderStatus={handleUpdateOrderStatus} onUpdatePaymentStatus={handleUpdatePaymentStatus} />;
-        case 'admin-inventory': return <InventoryPage products={products} onAdjustStock={handleStockChange} />;
+        case 'admin-inventory': return <InventoryPage products={products.filter(product => !product.isArchived)} onAdjustStock={handleStockChange} />;
         case 'admin-reports': return <ReportsPage products={products} orders={adminOrders} customers={adminCustomers} />;
         case 'admin-staff': return <StaffPage staff={adminStaff} onChangeAccess={handleChangeAccountAccess} onCreateStaff={handleCreateStaff} />;
         case 'admin-profile': return <AdminProfilePage profile={profile} onSave={handleSaveAdminProfile} onUpdatePassword={handleChangePassword} />;

@@ -4,71 +4,182 @@ import type { AppProfile } from '../../lib/database';
 interface StaffPageProps {
   staff: AppProfile[];
   onChangeAccess: (userId: string, role: string, isActive: boolean) => Promise<void>;
-  onPromoteStaff: (email: string) => Promise<void>;
+  onCreateStaff: (details: { fullName: string; email: string; password: string; phone: string; role: string }) => Promise<void>;
 }
 
-const roleLabels: Record<string,string> = { admin:'Admin', manager:'Manager', staff:'Staff' };
-const roleColors: Record<string,string> = { admin:'bg-amber-100 text-amber-800', manager:'bg-sky-100 text-sky-700', staff:'bg-stone-100 text-stone-700' };
+const roleLabels: Record<string, string> = {
+  admin: 'Admin',
+  sales_manager: 'Sales Manager',
+  inventory_manager: 'Inventory Manager',
+};
+const roleColors: Record<string, string> = {
+  admin: 'bg-amber-100 text-amber-800',
+  sales_manager: 'bg-sky-100 text-sky-700',
+  inventory_manager: 'bg-emerald-100 text-emerald-700',
+};
 
-export default function StaffPage({ staff, onChangeAccess, onPromoteStaff }: StaffPageProps) {
-  const [search,setSearch]=useState('');
-  const [busyId,setBusyId]=useState<string|null>(null);
-  const filtered=useMemo(()=>staff.filter(person=>[person.name,person.email,person.id].some(value=>value.toLowerCase().includes(search.toLowerCase()))),[staff,search]);
+export default function StaffPage({ staff, onChangeAccess, onCreateStaff }: StaffPageProps) {
+  const [search, setSearch] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState('sales_manager');
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState('');
 
-  async function addStaff() {
-    const email=window.prompt('Enter the email of an existing customer account to give staff access:');
-    if(!email?.trim()) return;
-    try { await onPromoteStaff(email.trim()); window.alert('Staff access granted.'); }
-    catch(error) { window.alert(error instanceof Error?error.message:'Unable to add staff.'); }
+  const filtered = useMemo(
+    () => staff.filter(person => [person.name, person.email, person.id].some(value => value.toLowerCase().includes(search.toLowerCase()))),
+    [staff, search],
+  );
+
+  function resetCreateForm() {
+    setFullName('');
+    setEmail('');
+    setPhone('');
+    setPassword('');
+    setRole('sales_manager');
+    setCreateError('');
   }
 
-  async function changeRole(person:AppProfile, role:string) {
+  async function createStaff(event: React.FormEvent) {
+    event.preventDefault();
+    setCreateError('');
+    if (password.length < 8) {
+      setCreateError('Password must be at least 8 characters long.');
+      return;
+    }
+    setCreating(true);
+    try {
+      await onCreateStaff({ fullName, email, password, phone, role });
+      resetCreateForm();
+      setShowCreate(false);
+      window.alert('Staff account created successfully. The account can now sign in.');
+    } catch (error) {
+      setCreateError(error instanceof Error ? error.message : 'Unable to create the staff account.');
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function changeRole(person: AppProfile, nextRole: string) {
     setBusyId(person.id);
-    try { await onChangeAccess(person.id,role,person.isActive); }
-    catch(error) { window.alert(error instanceof Error?error.message:'Unable to change staff role.'); }
-    finally { setBusyId(null); }
+    try {
+      await onChangeAccess(person.id, nextRole, person.isActive);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Unable to change staff role.');
+    } finally {
+      setBusyId(null);
+    }
   }
 
-  async function toggleActive(person:AppProfile) {
-    const action=person.isActive?'deactivate':'reactivate';
-    if(!window.confirm(`Are you sure you want to ${action} ${person.name || person.email}?`)) return;
+  async function toggleActive(person: AppProfile) {
+    const action = person.isActive ? 'deactivate' : 'reactivate';
+    if (!window.confirm(`Are you sure you want to ${action} ${person.name || person.email}?`)) return;
     setBusyId(person.id);
-    try { await onChangeAccess(person.id,person.role,!person.isActive); }
-    catch(error) { window.alert(error instanceof Error?error.message:'Unable to update account status.'); }
-    finally { setBusyId(null); }
+    try {
+      await onChangeAccess(person.id, person.role, !person.isActive);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Unable to update account status.');
+    } finally {
+      setBusyId(null);
+    }
   }
 
-  async function revokeStaff(person:AppProfile) {
-    if(!window.confirm(`Remove staff access from ${person.name || person.email}? Their login account and past records will be preserved.`)) return;
+  async function revokeStaff(person: AppProfile) {
+    if (!window.confirm(`Remove staff access from ${person.name || person.email}? Their login account and past records will be preserved.`)) return;
     setBusyId(person.id);
-    try { await onChangeAccess(person.id,'customer',true); }
-    catch(error) { window.alert(error instanceof Error?error.message:'Unable to remove staff access.'); }
-    finally { setBusyId(null); }
+    try {
+      await onChangeAccess(person.id, 'customer', true);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Unable to remove staff access.');
+    } finally {
+      setBusyId(null);
+    }
   }
 
-  const activeCount=staff.filter(person=>person.isActive).length;
-  const adminCount=staff.filter(person=>person.role==='admin').length;
+  const activeCount = staff.filter(person => person.isActive).length;
+  const adminCount = staff.filter(person => person.role === 'admin').length;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-stone-900 font-display">Staff / User Management</h1><p className="text-sm text-stone-500 mt-0.5">Manage roles of registered accounts</p></div><button onClick={addStaff} className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm">+ Add Existing Account as Staff</button></div>
-      <div className="grid grid-cols-3 gap-4">{[{label:'Total Staff',value:staff.length,color:'text-amber-600'},{label:'Active',value:activeCount,color:'text-green-600'},{label:'Administrators',value:adminCount,color:'text-sky-600'}].map(stat=><div key={stat.label} className="bg-white rounded-2xl border border-stone-200 p-4"><p className="text-xs text-stone-500 uppercase">{stat.label}</p><p className={`text-2xl font-bold mt-1 ${stat.color}`}>{stat.value}</p></div>)}</div>
-      <div className="bg-sky-50 border border-sky-100 rounded-xl p-4 text-sm text-sky-800">To add a staff member, that person must first register a normal customer account. Enter their registered email above; this screen can then assign staff access without creating or deleting a login.</div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-stone-900 font-display">Staff / User Management</h1>
+          <p className="text-sm text-stone-500 mt-0.5">Create staff accounts and assign role-based access</p>
+        </div>
+        <button onClick={() => { resetCreateForm(); setShowCreate(true); }} className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm">
+          + Add Account as Staff
+        </button>
+      </div>
+
+      <div className="grid grid-cols-3 gap-4">
+        {[{ label: 'Total Staff', value: staff.length, color: 'text-amber-600' }, { label: 'Active', value: activeCount, color: 'text-green-600' }, { label: 'Administrators', value: adminCount, color: 'text-sky-600' }].map(stat => (
+          <div key={stat.label} className="bg-white rounded-2xl border border-stone-200 p-4">
+            <p className="text-xs text-stone-500 uppercase">{stat.label}</p>
+            <p className={`text-2xl font-bold mt-1 ${stat.color}`}>{stat.value}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="bg-sky-50 border border-sky-100 rounded-xl p-4 text-sm text-sky-800">
+        Create the staff member's login here. Their account is confirmed automatically and assigned the selected role.
+        Sales Managers handle customers, transactions, and reports. Inventory Managers handle products and inventory.
+      </div>
+
       <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
-        <div className="p-5 border-b border-stone-100"><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search name, email or account ID..." className="w-full max-w-md border border-stone-200 rounded-xl px-4 py-2 text-sm bg-stone-50" /></div>
-        {filtered.length===0?<p className="py-14 text-center text-sm text-stone-400">No staff accounts found.</p>:<div className="overflow-x-auto"><table className="w-full text-sm">
-          <thead className="bg-stone-50"><tr>{['Staff Member','Email','Role','Status','Joined','Actions'].map(label=><th key={label} className="px-5 py-3 text-left text-xs text-stone-500 uppercase">{label}</th>)}</tr></thead>
-          <tbody className="divide-y divide-stone-100">{filtered.map(person=><tr key={person.id}>
-            <td className="px-5 py-4"><p className="font-semibold text-stone-800">{person.name || 'Unnamed user'}</p><p className="text-xs text-stone-400 font-mono">{person.id}</p></td>
-            <td className="px-5 py-4 text-xs text-stone-600">{person.email || '—'}</td>
-            <td className="px-5 py-4"><select value={person.role} disabled={busyId===person.id} onChange={event=>changeRole(person,event.target.value)} className={`border-0 rounded-lg px-2 py-1 text-xs font-semibold ${roleColors[person.role]||'bg-stone-100'}`}><option value="staff">Staff</option><option value="manager">Manager</option><option value="admin">Admin</option></select></td>
-            <td className="px-5 py-4"><span className={`text-xs px-2 py-1 rounded-full ${person.isActive?'bg-green-100 text-green-700':'bg-red-100 text-red-700'}`}>{person.isActive?'Active':'Inactive'}</span></td>
-            <td className="px-5 py-4 text-xs text-stone-500">{new Date(person.createdAt).toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric',timeZone:'Asia/Manila'})}</td>
-            <td className="px-5 py-4"><div className="flex gap-2 flex-wrap"><button disabled={busyId===person.id} onClick={()=>toggleActive(person)} className="px-3 py-1.5 text-xs border border-amber-300 text-amber-700 rounded-lg disabled:opacity-40">{person.isActive?'Deactivate':'Reactivate'}</button><button disabled={busyId===person.id} onClick={()=>revokeStaff(person)} className="px-3 py-1.5 text-xs border border-red-200 text-red-600 rounded-lg disabled:opacity-40">Revoke Staff</button></div></td>
-          </tr>)}</tbody>
-        </table></div>}
+        <div className="p-5 border-b border-stone-100">
+          <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name, email or account ID..." className="w-full max-w-md border border-stone-200 rounded-xl px-4 py-2 text-sm bg-stone-50" />
+        </div>
+        {filtered.length === 0 ? <p className="py-14 text-center text-sm text-stone-400">No staff accounts found.</p> : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-stone-50"><tr>{['Staff Member', 'Email', 'Role', 'Status', 'Joined', 'Actions'].map(label => <th key={label} className="px-5 py-3 text-left text-xs text-stone-500 uppercase">{label}</th>)}</tr></thead>
+              <tbody className="divide-y divide-stone-100">
+                {filtered.map(person => (
+                  <tr key={person.id}>
+                    <td className="px-5 py-4"><p className="font-semibold text-stone-800">{person.name || 'Unnamed user'}</p><p className="text-xs text-stone-400 font-mono">{person.id}</p></td>
+                    <td className="px-5 py-4 text-xs text-stone-600">{person.email || '—'}</td>
+                    <td className="px-5 py-4">
+                      <select value={person.role} disabled={busyId === person.id} onChange={event => changeRole(person, event.target.value)} className={`border-0 rounded-lg px-2 py-1 text-xs font-semibold ${roleColors[person.role] || 'bg-stone-100'}`}>
+                        <option value="sales_manager">Sales Manager</option>
+                        <option value="inventory_manager">Inventory Manager</option>
+                        <option value="admin">Admin</option>
+                      </select>
+                    </td>
+                    <td className="px-5 py-4"><span className={`text-xs px-2 py-1 rounded-full ${person.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>{person.isActive ? 'Active' : 'Inactive'}</span></td>
+                    <td className="px-5 py-4 text-xs text-stone-500">{new Date(person.createdAt).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' })}</td>
+                    <td className="px-5 py-4"><div className="flex gap-2 flex-wrap"><button disabled={busyId === person.id} onClick={() => toggleActive(person)} className="px-3 py-1.5 text-xs border border-amber-300 text-amber-700 rounded-lg disabled:opacity-40">{person.isActive ? 'Deactivate' : 'Reactivate'}</button><button disabled={busyId === person.id || person.role === 'admin'} onClick={() => revokeStaff(person)} className="px-3 py-1.5 text-xs border border-red-200 text-red-600 rounded-lg disabled:opacity-40">Revoke Staff</button></div></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
         <div className="px-5 py-3 border-t border-stone-100 text-xs text-stone-500">Role and account-status changes are saved to Supabase. Removing staff access does not delete the user account.</div>
       </div>
+
+      {showCreate && (
+        <div className="fixed inset-0 z-50 bg-stone-950/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-stone-100 flex items-center justify-between">
+              <div><h2 className="text-xl font-bold text-stone-900">Create Staff Account</h2><p className="text-sm text-stone-500 mt-1">The account will be ready to sign in immediately.</p></div>
+              <button type="button" onClick={() => setShowCreate(false)} className="text-stone-400 hover:text-stone-700 text-2xl" aria-label="Close">×</button>
+            </div>
+            <form onSubmit={createStaff} className="p-6 space-y-4">
+              {createError && <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">{createError}</div>}
+              <div><label className="block text-xs font-semibold text-stone-600 mb-1.5">Full Name</label><input required value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Enter staff member's full name" className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm" /></div>
+              <div><label className="block text-xs font-semibold text-stone-600 mb-1.5">Email Address</label><input required type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="staff@example.com" className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm" /></div>
+              <div><label className="block text-xs font-semibold text-stone-600 mb-1.5">Phone Number <span className="font-normal text-stone-400">(optional)</span></label><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Enter phone number" className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm" /></div>
+              <div><label className="block text-xs font-semibold text-stone-600 mb-1.5">Temporary Password</label><input required type="password" minLength={8} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm" /><p className="text-xs text-stone-400 mt-1">Share the login details securely with the staff member.</p></div>
+              <div><label className="block text-xs font-semibold text-stone-600 mb-1.5">Assign Role</label><select value={role} onChange={e => setRole(e.target.value)} className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm bg-white"><option value="sales_manager">Sales Manager</option><option value="inventory_manager">Inventory Manager</option></select></div>
+              <div className="flex justify-end gap-3 pt-2"><button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2.5 rounded-xl border border-stone-200 text-stone-600 text-sm font-semibold">Cancel</button><button type="submit" disabled={creating} className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white text-sm font-bold">{creating ? 'Creating...' : 'Create Staff Account'}</button></div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

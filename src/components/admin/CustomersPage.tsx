@@ -44,7 +44,7 @@ export default function CustomersPage({ customers, onSave, onChangeAccess }: Cus
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-stone-900 font-display">Customer Management</h1><p className="text-sm text-stone-500 mt-0.5">Registered customer accounts from Supabase</p></div><button onClick={exportCsv} className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm">Export Customers CSV</button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-stone-900 font-display">Customer Management</h1></div><button onClick={exportCsv} className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm">Export Customers CSV</button></div>
       <div className="grid grid-cols-3 gap-4">
         {[{label:'Total Customers',value:customers.length,color:'text-amber-600'},{label:'Active',value:customers.filter(customer=>customer.isActive).length,color:'text-green-600'},{label:'Total Spending',value:`₱${totalSpending.toLocaleString('en-PH',{maximumFractionDigits:2})}`,color:'text-sky-600'}].map(stat=><div key={stat.label} className="bg-white rounded-2xl border border-stone-200 p-4"><p className="text-xs text-stone-500 uppercase">{stat.label}</p><p className={`text-2xl font-bold mt-1 ${stat.color}`}>{stat.value}</p></div>)}
       </div>

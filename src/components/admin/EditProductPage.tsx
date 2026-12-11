@@ -16,7 +16,7 @@ interface EditProductPageProps {
 const inputClass = 'w-full border border-stone-200 rounded-xl px-4 py-2.5 text-sm focus:border-amber-400 focus:ring-2 focus:ring-amber-100';
 
 export default function EditProductPage({ product, onNavigate, onSave }: EditProductPageProps) {
-  const [form,setForm]=useState(()=>({name:product?.name||'',category:product?.category||'Fruit Juice',reorderLevel:String(product?.reorderLevel??0),description:product?.description||'',imageUrl:product?.image||'',status:product?.status||'Active'}));
+  const [form,setForm]=useState(()=>({name:product?.name||'',category:product?.category||'Fruit Juice',reorderLevel:String(product?.reorderLevel??0),description:product?.description||'',imageUrl:product?.image||''}));
   const [variants,setVariants]=useState<VariantForm[]>(()=>product?.variants?.map(variant=>({id:variant.id,label:variant.label,weightGrams:variant.weightGrams===null?'':String(variant.weightGrams),price:String(variant.price),stock:String(variant.stock)}) ) || []);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState('');
@@ -39,7 +39,7 @@ export default function EditProductPage({ product, onNavigate, onSave }: EditPro
     if(!Number.isInteger(reorderLevel)||reorderLevel<0){setError('Reorder level must be zero or a positive whole number.');return;}
     setSaving(true);
     try{
-      await onSave({databaseId:selectedProduct.databaseId,sku:selectedProduct.id,name:form.name,category:form.category,price:Math.min(...prepared.map(variant=>variant.price)),stock:prepared.reduce((sum,variant)=>sum+variant.stock,0),reorderLevel,description:form.description,imageUrl:form.imageUrl,status:form.status as 'Active'|'Inactive',variants:prepared});
+      await onSave({databaseId:selectedProduct.databaseId,sku:selectedProduct.id,name:form.name,category:form.category,price:Math.min(...prepared.map(variant=>variant.price)),stock:prepared.reduce((sum,variant)=>sum+variant.stock,0),reorderLevel,description:form.description,imageUrl:form.imageUrl,status:'Active',variants:prepared});
     }catch(saveError){setError(saveError instanceof Error?saveError.message:'Unable to save selectedProduct.');}
     finally{setSaving(false);}
   }
@@ -52,7 +52,6 @@ export default function EditProductPage({ product, onNavigate, onSave }: EditPro
           <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Product ID</label><input value={selectedProduct.id} readOnly className={`${inputClass} bg-stone-50`} /></div>
           <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Product Name *</label><input value={form.name} onChange={event=>updateForm('name',event.target.value)} required className={inputClass} /></div>
           <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Category</label><select value={form.category} onChange={event=>updateForm('category',event.target.value)} className={inputClass}>{['Fruit Juice','Lemonade','Iced Tea','Mixed Drinks'].map(value=><option key={value}>{value}</option>)}</select></div>
-          <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Status</label><select value={form.status} onChange={event=>updateForm('status',event.target.value)} className={inputClass}><option>Active</option><option>Inactive</option></select></div>
           <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Reorder Alert Level</label><input type="number" min="0" step="1" value={form.reorderLevel} onChange={event=>updateForm('reorderLevel',event.target.value)} className={inputClass} /></div>
           <div><label className="block text-xs font-semibold text-stone-500 mb-1.5">Product Image URL</label><input type="url" value={form.imageUrl} onChange={event=>updateForm('imageUrl',event.target.value)} className={inputClass} /></div>
           <div className="sm:col-span-2"><label className="block text-xs font-semibold text-stone-500 mb-1.5">Description</label><textarea value={form.description} onChange={event=>updateForm('description',event.target.value)} rows={3} className={inputClass} /></div>

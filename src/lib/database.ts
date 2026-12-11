@@ -373,7 +373,6 @@ export async function createStaffAccount(details: {
   fullName: string;
   email: string;
   password: string;
-  phone: string;
   role: 'sales_manager' | 'inventory_manager';
 }) {
   const client = requireSupabase();

@@ -27,6 +27,7 @@ export interface Product {
   reorderLevel: number;
   lastUpdated: string;
   variants: ProductVariant[];
+  isArchived: boolean;
 }
 
 export interface Customer {

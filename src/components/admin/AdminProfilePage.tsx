@@ -37,16 +37,17 @@ export default function AdminProfilePage({ profile, onSave, onUpdatePassword }: 
 
   const joined = profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric',timeZone:'Asia/Manila'}) : '—';
   const role = profile?.role || 'admin';
+  const roleLabel = role === 'sales_manager' ? 'Sales Manager' : role === 'inventory_manager' ? 'Inventory Manager' : 'Administrator';
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <div><h1 className="text-2xl font-bold text-stone-900 font-display">Admin Profile</h1><p className="text-sm text-stone-500 mt-0.5">Manage your own account information and password.</p></div>
+      <div><h1 className="text-2xl font-bold text-stone-900 font-display">Account Profile</h1><p className="text-sm text-stone-500 mt-0.5">Manage your own account information and password.</p></div>
       <div className="bg-gradient-to-r from-amber-600 to-amber-500 rounded-2xl p-6 text-white flex items-center gap-5">
         <div className="w-20 h-20 rounded-2xl bg-white/20 border-2 border-white/40 flex items-center justify-center flex-shrink-0"><span className="text-3xl font-bold">{profile?.name?.trim().charAt(0).toUpperCase() || 'A'}</span></div>
-        <div><p className="text-amber-100 text-xs uppercase tracking-widest mb-1">{role} Account</p><h2 className="text-2xl font-bold">{profile?.name || 'Administrator'}</h2><p className="text-amber-100 text-sm">{profile?.email || ''}</p><span className="inline-block mt-2 bg-white/20 text-white text-xs px-2 py-1 rounded-full capitalize">{role}</span></div>
+        <div><p className="text-amber-100 text-xs uppercase tracking-widest mb-1">{roleLabel} Account</p><h2 className="text-2xl font-bold">{profile?.name || 'Administrator'}</h2><p className="text-amber-100 text-sm">{profile?.email || ''}</p><span className="inline-block mt-2 bg-white/20 text-white text-xs px-2 py-1 rounded-full">{roleLabel}</span></div>
       </div>
       <div className="bg-white rounded-2xl border border-stone-200 p-6">
-        <div className="flex items-center justify-between mb-5"><h2 className="font-bold text-stone-900 text-lg">Administrator Information</h2><button onClick={() => setEditing(value => !value)} className="px-4 py-2 rounded-xl text-sm font-medium bg-amber-50 text-amber-600 border border-amber-200">{editing ? 'Cancel' : 'Edit Profile'}</button></div>
+        <div className="flex items-center justify-between mb-5"><h2 className="font-bold text-stone-900 text-lg">Account Information</h2><button onClick={() => setEditing(value => !value)} className="px-4 py-2 rounded-xl text-sm font-medium bg-amber-50 text-amber-600 border border-amber-200">{editing ? 'Cancel' : 'Edit Profile'}</button></div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div><label className="block text-xs font-semibold text-stone-500 uppercase mb-1.5">Full Name</label><input value={name} readOnly={!editing} onChange={event => setName(event.target.value)} className={`w-full border rounded-xl px-4 py-2.5 text-sm ${editing ? 'border-amber-300' : 'bg-stone-50 border-stone-200'}`} /></div>
           <div><label className="block text-xs font-semibold text-stone-500 uppercase mb-1.5">Email Address</label><input value={profile?.email || ''} readOnly className="w-full border border-stone-200 bg-stone-50 rounded-xl px-4 py-2.5 text-sm text-stone-500" /></div>

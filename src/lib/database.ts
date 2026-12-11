@@ -298,7 +298,7 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
   const [profilesResult, itemsResult, paymentsResult] = await Promise.all([
     client.from('profiles').select('id,full_name,email,phone,is_sample').in('id', customerIds),
     client.from('order_items').select('id,order_id,product_id,product_name,variant_id,variant_label,weight_grams,unit_price,quantity').in('order_id', orderIds),
-    client.from('payments').select('order_id,status').in('order_id', orderIds),
+    client.from('payments').select('order_id,status,method').in('order_id', orderIds),
   ]);
   if (profilesResult.error) throw profilesResult.error;
   if (itemsResult.error) throw itemsResult.error;
@@ -330,7 +330,7 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
       total: Number(row.total),
       date: localDate(row.created_at),
       status: displayOrderStatus(row.status),
-      paymentMethod: row.payment_method,
+      paymentMethod: payment?.method || row.payment_method,
       deliveryAddress: row.delivery_address,
       cancellationReason: row.cancellation_reason,
     };

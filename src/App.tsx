@@ -304,7 +304,7 @@ export default function App() {
     setAdminCustomers(loadedCustomers); setAdminStaff(loadedStaff);
   }
 
-  async function handleCreateStaff(details: { fullName: string; email: string; password: string; phone: string; role: 'sales_manager' | 'inventory_manager' }) {
+  async function handleCreateStaff(details: { fullName: string; email: string; password: string; role: 'sales_manager' | 'inventory_manager' }) {
     const loadedStaff = await createStaffAccount(details);
     setAdminStaff(loadedStaff);
   }

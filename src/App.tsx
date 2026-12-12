@@ -49,7 +49,8 @@ export default function App() {
   const [lastOrder, setLastOrder] = useState<Order | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [profile, setProfile] = useState<AppProfile | null>(null);
-  const [customerOrders, setCustomerOrders] = useState<Order[]>([]);\n  const [customerReviews, setCustomerReviews] = useState<ProductReview[]>([]);
+  const [customerOrders, setCustomerOrders] = useState<Order[]>([]);
+  const [customerReviews, setCustomerReviews] = useState<ProductReview[]>([]);
   const [adminOrders, setAdminOrders] = useState<AdminOrder[]>([]);
   const [adminCustomers, setAdminCustomers] = useState<AdminCustomer[]>([]);
   const [adminStaff, setAdminStaff] = useState<AppProfile[]>([]);

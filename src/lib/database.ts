@@ -321,6 +321,39 @@ export async function fetchProductReviews(productId: string): Promise<ProductRev
   }));
 }
 
+export interface AdminProductReview extends ProductReview {
+  customerName: string; customerEmail: string; productName: string; orderNumber: string;
+}
+export async function fetchAdminProductReviews(): Promise<AdminProductReview[]> {
+  const client = requireSupabase();
+  const { data: reviews, error } = await client.from('product_reviews')
+    .select('id,customer_id,order_id,product_id,rating,review,created_at,updated_at')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  if (!reviews?.length) return [];
+  const customerIds = [...new Set(reviews.map(row => row.customer_id))];
+  const productIds = [...new Set(reviews.map(row => row.product_id))];
+  const orderIds = [...new Set(reviews.map(row => row.order_id))];
+  const [profiles, products, orders] = await Promise.all([
+    client.from('profiles').select('id,full_name,email').in('id', customerIds),
+    client.from('products').select('id,name').in('id', productIds),
+    client.from('orders').select('id,order_number').in('id', orderIds),
+  ]);
+  if (profiles.error) throw profiles.error;
+  if (products.error) throw products.error;
+  if (orders.error) throw orders.error;
+  return reviews.map(row => {
+    const customer = profiles.data?.find(item => item.id === row.customer_id);
+    const product = products.data?.find(item => item.id === row.product_id);
+    const order = orders.data?.find(item => item.id === row.order_id);
+    return { id: row.id, customerId: row.customer_id, orderId: row.order_id, productId: row.product_id,
+      rating: row.rating === null ? null : Number(row.rating), review: row.review,
+      createdAt: row.created_at, updatedAt: row.updated_at,
+      customerName: customer?.full_name || 'Customer', customerEmail: customer?.email || '',
+      productName: product?.name || 'Deleted product', orderNumber: order?.order_number || '' };
+  });
+}
+
 export async function saveProductReview(orderId: string, productId: string, rating: number | null, review: string | null): Promise<void> {
   const client = requireSupabase();
   const { data: authData, error: authError } = await client.auth.getUser();

@@ -117,6 +117,11 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
 
       {/* Right panel */}
       <div className="flex-1 flex flex-col items-center justify-center p-8">
+        <div className="w-full max-w-xs mb-6">
+          <button type="button" onClick={() => onNavigate('home')} className="text-sm font-semibold text-amber-700 hover:text-amber-800">
+            ← Back to Store
+          </button>
+        </div>
         <div className="mb-8 text-center">
           <div className="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-full px-4 py-1.5 mb-4">
             <div className="w-2 h-2 rounded-full bg-amber-500" />
@@ -126,7 +131,7 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
             {isSignUp ? 'Create Your Account' : 'Welcome Back'}
           </h2>
           <p className="text-stone-500 text-sm mt-1">
-            {isSignUp ? 'Sign up as a Drymunch customer' : 'Sign in to your Drymunch account'}
+            {isSignUp ? 'Sign up as a Drymunch customer' : 'Customers, staff, and admins can sign in here'}
           </p>
         </div>
 

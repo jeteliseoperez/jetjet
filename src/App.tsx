@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import type { View, Product, ProductVariant, CartItem, Order, AppState, ProductReview } from './types';
 import {
   fetchProducts, fetchAdminProducts, submitOrder, fetchCurrentProfile, fetchMyOrders, fetchMyProductReviews, saveProductReview, fetchAdminOrders, cancelCustomerOrder,
-  fetchAdminCustomers, fetchAdminStaff, createStaffAccount, saveProduct, archiveProduct, restoreProduct,
+  fetchAdminCustomers, fetchAdminStaff, fetchAdminProductReviews, createStaffAccount, saveProduct, archiveProduct, restoreProduct,
   adjustProductStock, updateOrderStatus, updateOrderPaymentStatus, saveCurrentProfile, updateCurrentPassword,
   saveAdminCustomer, updateAccountAccess,
-  type AppProfile, type AdminOrder, type AdminCustomer,
+  type AppProfile, type AdminOrder, type AdminCustomer, type AdminProductReview,
 } from './lib/database';
 import { supabase } from './lib/supabase';
 
@@ -30,12 +30,13 @@ import TransactionsPage from './components/admin/TransactionsPage';
 import InventoryPage from './components/admin/InventoryPage';
 import ReportsPage from './components/admin/ReportsPage';
 import StaffPage from './components/admin/StaffPage';
+import ReviewsPage from './components/admin/ReviewsPage';
 import AdminProfilePage from './components/admin/AdminProfilePage';
 import LogoutModal from './components/admin/LogoutModal';
 
 const ADMIN_VIEWS: View[] = [
   'admin-dashboard', 'admin-products', 'admin-add-product', 'admin-edit-product',
-  'admin-customers', 'admin-transactions', 'admin-inventory', 'admin-reports',
+  'admin-customers', 'admin-transactions', 'admin-inventory', 'admin-reports', 'admin-reviews',
   'admin-staff', 'admin-profile',
 ];
 
@@ -54,6 +55,7 @@ export default function App() {
   const [adminOrders, setAdminOrders] = useState<AdminOrder[]>([]);
   const [adminCustomers, setAdminCustomers] = useState<AdminCustomer[]>([]);
   const [adminStaff, setAdminStaff] = useState<AppProfile[]>([]);
+  const [adminProductReviews, setAdminProductReviews] = useState<AdminProductReview[]>([]);
   const [viewAfterLogin, setViewAfterLogin] = useState<View | null>(null);
   const [catalogCategory, setCatalogCategory] = useState('All');
 
@@ -71,8 +73,8 @@ export default function App() {
     setProfile(loadedProfile);
     setProducts(loadedProducts);
     if (loadedProfile.role === 'admin') {
-      const [loadedOrders, loadedCustomers, loadedStaff] = await Promise.all([fetchAdminOrders(), fetchAdminCustomers(), fetchAdminStaff()]);
-      setAdminOrders(loadedOrders); setAdminCustomers(loadedCustomers); setAdminStaff(loadedStaff);
+      const [loadedOrders, loadedCustomers, loadedStaff, loadedReviews] = await Promise.all([fetchAdminOrders(), fetchAdminCustomers(), fetchAdminStaff(), fetchAdminProductReviews()]);
+      setAdminOrders(loadedOrders); setAdminCustomers(loadedCustomers); setAdminStaff(loadedStaff); setAdminProductReviews(loadedReviews);
     } else if (loadedProfile.role === 'sales_manager') {
       const [loadedOrders, loadedCustomers] = await Promise.all([fetchAdminOrders(), fetchAdminCustomers()]);
       setAdminOrders(loadedOrders); setAdminCustomers(loadedCustomers); setAdminStaff([]);
@@ -101,9 +103,9 @@ export default function App() {
         if (!active) return;
         setProfile(loadedProfile); setProducts(loadedProducts);
         if (isAdmin && loadedProfile.role === 'admin') {
-          const [loadedOrders, loadedCustomers, loadedStaff] = await Promise.all([fetchAdminOrders(), fetchAdminCustomers(), fetchAdminStaff()]);
+          const [loadedOrders, loadedCustomers, loadedStaff, loadedReviews] = await Promise.all([fetchAdminOrders(), fetchAdminCustomers(), fetchAdminStaff(), fetchAdminProductReviews()]);
           if (!active) return;
-          setAdminOrders(loadedOrders); setAdminCustomers(loadedCustomers); setAdminStaff(loadedStaff);
+          setAdminOrders(loadedOrders); setAdminCustomers(loadedCustomers); setAdminStaff(loadedStaff); setAdminProductReviews(loadedReviews);
         } else if (isAdmin && loadedProfile.role === 'sales_manager') {
           const [loadedOrders, loadedCustomers] = await Promise.all([fetchAdminOrders(), fetchAdminCustomers()]);
           if (!active) return;
@@ -179,7 +181,7 @@ export default function App() {
   async function handleLogout() {
     await supabase?.auth.signOut();
     setState({ ...initialState }); setLastOrder(null); setProfile(null);
-    setCustomerOrders([]); setCustomerReviews([]); setAdminOrders([]); setAdminCustomers([]); setAdminStaff([]);
+    setCustomerOrders([]); setCustomerReviews([]); setAdminOrders([]); setAdminCustomers([]); setAdminStaff([]); setAdminProductReviews([]);
     setProducts(await fetchProducts().catch(() => []));
   }
 
@@ -349,6 +351,7 @@ export default function App() {
         case 'admin-transactions': return <TransactionsPage orders={adminOrders} onUpdateOrderStatus={handleUpdateOrderStatus} onUpdatePaymentStatus={handleUpdatePaymentStatus} />;
         case 'admin-inventory': return <InventoryPage products={products.filter(product => !product.isArchived)} onAdjustStock={handleStockChange} />;
         case 'admin-reports': return <ReportsPage products={products} orders={adminOrders} customers={adminCustomers} />;
+        case 'admin-reviews': return <ReviewsPage reviews={adminProductReviews} />;
         case 'admin-staff': return <StaffPage staff={adminStaff} onChangeAccess={handleChangeAccountAccess} onCreateStaff={handleCreateStaff} />;
         case 'admin-profile': return <AdminProfilePage profile={profile} onSave={handleSaveAdminProfile} onUpdatePassword={handleChangePassword} />;
         default: return <DashboardPage products={products} orders={adminOrders} onNavigate={navigate} />;

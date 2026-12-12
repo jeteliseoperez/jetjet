@@ -1,7 +1,7 @@
 import type { Product, ProductVariant } from '../types';
 
 import { supabase } from './supabase';
-import type { CartItem, Order } from '../types';
+import type { CartItem, Order, ProductReview } from '../types';
 
 export interface AppProfile {
   id: string;
@@ -282,6 +282,61 @@ export async function fetchMyOrders(): Promise<Order[]> {
     paymentMethod: row.payment_method,
     deliveryAddress: row.delivery_address,
   }));
+}
+
+
+export async function fetchMyProductReviews(orders: Order[]): Promise<ProductReview[]> {
+  const client = requireSupabase();
+  const { data: authData, error: authError } = await client.auth.getUser();
+  if (authError) throw authError;
+  if (!authData.user) return [];
+  const orderIds = orders.map(order => order.databaseId).filter((id): id is string => Boolean(id));
+  if (!orderIds.length) return [];
+  const { data, error } = await client
+    .from('product_reviews')
+    .select('id,customer_id,order_id,product_id,rating,review,created_at,updated_at')
+    .eq('customer_id', authData.user.id)
+    .in('order_id', orderIds)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data || []).map((row: any) => ({
+    id: row.id, customerId: row.customer_id, orderId: row.order_id,
+    productId: row.product_id, rating: Number(row.rating), review: row.review,
+    createdAt: row.created_at, updatedAt: row.updated_at,
+  }));
+}
+
+export async function fetchProductReviews(productId: string): Promise<ProductReview[]> {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from('product_reviews')
+    .select('id,customer_id,order_id,product_id,rating,review,created_at,updated_at')
+    .eq('product_id', productId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data || []).map((row: any) => ({
+    id: row.id, customerId: row.customer_id, orderId: row.order_id,
+    productId: row.product_id, rating: Number(row.rating), review: row.review,
+    createdAt: row.created_at, updatedAt: row.updated_at,
+  }));
+}
+
+export async function saveProductReview(orderId: string, productId: string, rating: number, review: string): Promise<void> {
+  const client = requireSupabase();
+  const { data: authData, error: authError } = await client.auth.getUser();
+  if (authError) throw authError;
+  if (!authData.user) throw new Error('Please sign in to submit a review.');
+  const trimmedReview = review.trim();
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Error('Please choose a rating from 1 to 5 stars.');
+  if (!trimmedReview || trimmedReview.length > 2000) throw new Error('Please write a review between 1 and 2,000 characters.');
+  const { error } = await client.from('product_reviews').upsert({
+    customer_id: authData.user.id,
+    order_id: orderId,
+    product_id: productId,
+    rating,
+    review: trimmedReview,
+  }, { onConflict: 'customer_id,order_id,product_id' });
+  if (error) throw error;
 }
 
 export async function fetchAdminOrders(): Promise<AdminOrder[]> {

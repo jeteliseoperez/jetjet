@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { View, Product, ProductVariant, CartItem, Order, AppState, ProductReview } from './types';
 import {
   fetchProducts, fetchAdminProducts, submitOrder, fetchCurrentProfile, fetchMyOrders, fetchMyProductReviews, saveProductReview, fetchAdminOrders, cancelCustomerOrder,
-  fetchAdminCustomers, fetchAdminStaff, fetchAdminProductReviews, createStaffAccount, saveProduct, archiveProduct, restoreProduct,
+  fetchAdminCustomers, fetchAdminStaff, fetchAdminProductReviews, createStaffAccount, saveProduct, archiveProduct, restoreProduct, setProductStatus,
   adjustProductStock, updateOrderStatus, updateOrderPaymentStatus, saveCurrentProfile, updateCurrentPassword,
   saveAdminCustomer, updateAccountAccess,
   type AppProfile, type AdminOrder, type AdminCustomer, type AdminProductReview,
@@ -291,6 +291,11 @@ export default function App() {
     setProducts(await restoreProduct(product.databaseId));
   }
 
+  async function handleChangeProductStatus(product: Product, status: 'Active' | 'Inactive') {
+    if (!product.databaseId) throw new Error('This product is missing its database ID.');
+    setProducts(await setProductStatus(product.databaseId, status));
+  }
+
   async function handleStockChange(variantId: string, quantityChange: number, movementType: 'restock' | 'adjustment', note: string) {
     setProducts(await adjustProductStock(variantId, quantityChange, movementType, note));
   }
@@ -346,7 +351,7 @@ export default function App() {
     const adminContent = (() => {
       switch (currentView) {
         case 'admin-dashboard': return <DashboardPage products={products} orders={adminOrders} onNavigate={navigate} />;
-        case 'admin-products': return <ProductsPage products={products} onNavigate={navigate} onEditProduct={setEditingProduct} onArchiveProduct={handleArchiveProduct} onRestoreProduct={handleRestoreProduct} />;
+        case 'admin-products': return <ProductsPage products={products} onNavigate={navigate} onEditProduct={setEditingProduct} onArchiveProduct={handleArchiveProduct} onRestoreProduct={handleRestoreProduct} onChangeStatus={handleChangeProductStatus} />;
         case 'admin-add-product': return <AddProductPage onNavigate={navigate} onSave={handleSaveProduct} />;
         case 'admin-edit-product': return <EditProductPage product={editingProduct} onNavigate={navigate} onSave={handleSaveProduct} />;
         case 'admin-customers': return <CustomersPage customers={adminCustomers} onSave={handleSaveCustomer} onChangeAccess={handleChangeAccountAccess} />;

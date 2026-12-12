@@ -20,11 +20,11 @@ export default function AddProductPage({ onNavigate, onSave }: AddProductPagePro
   const [variants, setVariants] = useState<VariantForm[]>([{ label: 'Per pack', weightGrams: '', price: '', stock: '' }]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [imagePreviewError, setImagePreviewError] = useState(false);
+  const [imagePreviewStatus, setImagePreviewStatus] = useState<'none' | 'loading' | 'loaded' | 'error'>('none');
 
   function updateForm(key: keyof typeof form, value: string) {
     setForm(current => ({ ...current, [key]: value }));
-    if (key === 'imageUrl') setImagePreviewError(false);
+    if (key === 'imageUrl') setImagePreviewStatus(value.trim() ? 'loading' : 'none');
     if (error) setError('');
   }
 
@@ -94,6 +94,11 @@ export default function AddProductPage({ onNavigate, onSave }: AddProductPagePro
       return;
     }
 
+    if (imageUrl && imagePreviewStatus !== 'loaded') {
+      setError(imagePreviewStatus === 'error' ? 'This image link could not be loaded. Replace it or remove it before saving.' : 'Wait for the image preview to load, or remove the optional image link before saving.');
+      return;
+    }
+
     setSaving(true);
     try {
       await onSave({
@@ -152,11 +157,11 @@ export default function AddProductPage({ onNavigate, onSave }: AddProductPagePro
               <p className="text-xs text-stone-400 mt-1">Use a publicly accessible http:// or https:// image link.</p>
               {imageUrl && (
                 <div className="mt-3 flex items-center gap-3 rounded-xl border border-stone-200 bg-stone-50 p-3">
-                  {imagePreviewError
+                  {imagePreviewStatus === 'error'
                     ? <div className="w-20 h-20 rounded-lg bg-stone-200 flex items-center justify-center text-xs text-stone-500 text-center p-2">Image link unavailable</div>
-                    : <img src={imageUrl} alt="Product image preview" onError={() => setImagePreviewError(true)} className="w-20 h-20 rounded-lg object-cover bg-white" />}
+                    : <img src={imageUrl} alt="Product image preview" onLoad={() => setImagePreviewStatus('loaded')} onError={() => setImagePreviewStatus('error')} className="w-20 h-20 rounded-lg object-cover bg-white" />}
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-stone-700">Image preview</p>
+                    <p className="text-xs font-semibold text-stone-700">{imagePreviewStatus === 'loaded' ? 'Image preview ready' : imagePreviewStatus === 'error' ? 'Preview could not be loaded' : 'Loading image preview…'}</p>
                     <p className="text-xs text-stone-500 break-all">{imageUrl}</p>
                   </div>
                 </div>

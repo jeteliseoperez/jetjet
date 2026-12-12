@@ -40,7 +40,7 @@ const ADMIN_VIEWS: View[] = [
 ];
 
 const initialState: AppState = {
-  currentView: 'login', selectedProduct: null, cart: [], isLoggedIn: false, isAdmin: false,
+  currentView: 'home', selectedProduct: null, cart: [], isLoggedIn: false, isAdmin: false,
   orders: [], showLogoutModal: false, editingProduct: null, adminSection: '',
 };
 
@@ -53,6 +53,7 @@ export default function App() {
   const [adminOrders, setAdminOrders] = useState<AdminOrder[]>([]);
   const [adminCustomers, setAdminCustomers] = useState<AdminCustomer[]>([]);
   const [adminStaff, setAdminStaff] = useState<AppProfile[]>([]);
+  const [viewAfterLogin, setViewAfterLogin] = useState<View | null>(null);
 
   async function refreshCustomerData() {
     const [loadedProducts, loadedOrders, loadedProfile] = await Promise.all([
@@ -125,6 +126,11 @@ export default function App() {
   }, []);
 
   function navigate(view: View) {
+    if (!state.isLoggedIn && ['checkout', 'my-orders', 'customer-profile'].includes(view)) {
+      setViewAfterLogin(view);
+      setState(s => ({ ...s, currentView: 'login' }));
+      return;
+    }
     let destination = view;
     if (state.isAdmin && profile) {
       const role = profile.role;
@@ -153,7 +159,9 @@ export default function App() {
         setState(s => ({ ...s, currentView: initialView }));
       } else {
         await refreshCustomerData();
-        setState(s => ({ ...s, currentView: 'home' }));
+        const destination = viewAfterLogin || 'home';
+        setViewAfterLogin(null);
+        setState(s => ({ ...s, currentView: destination }));
       }
     } catch (error) {
       console.error('Unable to load account data:', error);
@@ -372,7 +380,7 @@ export default function App() {
   })();
 
   return (
-    <CustomerLayout currentView={currentView} onNavigate={navigate} onLogout={handleLogout} cartItems={cart} profileName={profile?.name || ''}>
+    <CustomerLayout currentView={currentView} onNavigate={navigate} onLogout={handleLogout} cartItems={cart} profileName={profile?.name || ''} isLoggedIn={state.isLoggedIn}>
       {customerContent}
     </CustomerLayout>
   );

@@ -84,12 +84,12 @@ export default function AdminLayout({ children, currentView, onNavigate, onShowL
   return (
     <div className="flex h-screen overflow-hidden bg-stone-50">
       {/* Sidebar */}
-      <aside className="w-64 flex-shrink-0 flex flex-col" style={{ backgroundColor: '#1C1917' }}>
+      <aside className="w-64 flex-shrink-0 flex flex-col" style={{ backgroundColor: '#28342D' }}>
         {/* Logo */}
         <div className="px-5 py-5 border-b border-stone-700">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center flex-shrink-0">
-              <span className="text-white text-sm font-bold font-display">DM</span>
+              <svg aria-hidden="true" viewBox="0 0 32 32" className="w-6 h-6 text-white" fill="none"><path d="M16 27C9.5 23.5 6 18.8 7.2 13.8c.8-3.4 3.8-5.3 7-4.4 1.2-2.7 4.2-4 7-2.8 4.4 1.8 5.6 7.5 2.6 12.4C21.9 21.8 19.1 24.4 16 27Z" stroke="currentColor" strokeWidth="1.8"/><path d="M15 10c.7-3.2 3.1-5.3 6.4-5.8M13 16c2.5 1.3 4.4 3.4 5.4 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
             </div>
             <div className="leading-none">
               <p className="font-bold text-white font-display text-sm">Drymunch</p>

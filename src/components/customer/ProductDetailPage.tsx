@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { View, Product, ProductVariant, ProductReview } from '../../types';\nimport { fetchProductReviews } from '../../lib/database';
+import type { View, Product, ProductVariant, ProductReview } from '../../types';
+import { fetchProductReviews } from '../../lib/database';
 
 interface ProductDetailPageProps {
   product: Product | null;
@@ -10,7 +11,9 @@ interface ProductDetailPageProps {
 export default function ProductDetailPage({ product, onNavigate, onAddToCart }: ProductDetailPageProps) {
   const [qty, setQty] = useState(1);
   const [selectedVariantId, setSelectedVariantId] = useState('');
-  const [added, setAdded] = useState(false);\n  const [reviews, setReviews] = useState<ProductReview[]>([]);\n  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [added, setAdded] = useState(false);
+  const [reviews, setReviews] = useState<ProductReview[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
 
   useEffect(() => {
     setSelectedVariantId(product?.variants?.[0]?.id || '');

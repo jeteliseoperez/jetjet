@@ -565,7 +565,7 @@ export async function restoreProduct(databaseId: string) {
   if (Number(product.stock) <= 0) {
     throw new Error('This product cannot be restored while its total stock is 0. Restock at least one pack first.');
   }
-  const { error } = await client.from('products').update({ is_archived: false, status: 'active' }).eq('id', databaseId);
+  const { error } = await client.from('products').update({ is_archived: false }).eq('id', databaseId);
   if (error) throw error;
   return fetchAdminProducts();
 }

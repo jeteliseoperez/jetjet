@@ -4,7 +4,9 @@ import type { View, Order, ProductReview } from '../../types';
 interface MyOrdersPageProps {
   onNavigate: (view: View) => void;
   orders: Order[];
-  onCancelOrder: (orderId: string, reason: string) => Promise<void>;\n  reviews: ProductReview[];\n  onSaveReview: (orderId: string, productId: string, rating: number, review: string) => Promise<void>;
+  onCancelOrder: (orderId: string, reason: string) => Promise<void>;
+  reviews: ProductReview[];
+  onSaveReview: (orderId: string, productId: string, rating: number, review: string) => Promise<void>;
 }
 
 export default function MyOrdersPage({ onNavigate, orders, onCancelOrder, reviews, onSaveReview }: MyOrdersPageProps) {
@@ -12,7 +14,10 @@ export default function MyOrdersPage({ onNavigate, orders, onCancelOrder, review
   const [cancellingOrder, setCancellingOrder] = useState<Order | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelError, setCancelError] = useState('');
-  const [isCancelling, setIsCancelling] = useState(false);\n  const [reviewForm, setReviewForm] = useState<{ orderId: string; productId: string; rating: number; review: string } | null>(null);\n  const [savingReview, setSavingReview] = useState(false);\n  const [reviewError, setReviewError] = useState('');
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [reviewForm, setReviewForm] = useState<{ orderId: string; productId: string; rating: number; review: string } | null>(null);
+  const [savingReview, setSavingReview] = useState(false);
+  const [reviewError, setReviewError] = useState('');
   const cancelReasons = ['Ordered by mistake', 'I want to change my items or quantities', 'Incorrect delivery address or contact number', 'I no longer need this order', 'Delivery is taking too long', 'Found another seller or better price', 'Other'];
 
   async function confirmCancellation() {

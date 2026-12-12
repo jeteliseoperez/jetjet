@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { View, Product, ProductVariant } from '../../types';
+import type { View, Product, ProductVariant, ProductReview } from '../../types';\nimport { fetchProductReviews } from '../../lib/database';
 
 interface ProductDetailPageProps {
   product: Product | null;
@@ -10,7 +10,7 @@ interface ProductDetailPageProps {
 export default function ProductDetailPage({ product, onNavigate, onAddToCart }: ProductDetailPageProps) {
   const [qty, setQty] = useState(1);
   const [selectedVariantId, setSelectedVariantId] = useState('');
-  const [added, setAdded] = useState(false);
+  const [added, setAdded] = useState(false);\n  const [reviews, setReviews] = useState<ProductReview[]>([]);\n  const [reviewsLoading, setReviewsLoading] = useState(false);
 
   useEffect(() => {
     setSelectedVariantId(product?.variants?.[0]?.id || '');
@@ -88,6 +88,15 @@ export default function ProductDetailPage({ product, onNavigate, onAddToCart }: 
           {!availableVariants.length && <p className="text-sm text-red-600 mt-3">No size options are available for this product.</p>}
         </div>
       </div>
+      <section className="mt-14 border-t border-stone-200 pt-8">
+        <div className="flex items-end justify-between gap-4 flex-wrap mb-5">
+          <div><h2 className="text-2xl font-bold text-stone-900 font-display">Customer Reviews</h2><p className="text-sm text-stone-500 mt-1">Feedback from customers who completed a purchase.</p></div>
+          {reviews.length > 0 && <div className="text-right"><p className="text-2xl font-bold text-amber-600">{(reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length).toFixed(1)} <span className="text-amber-500">★</span></p><p className="text-xs text-stone-500">{reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}</p></div>}
+        </div>
+        {reviewsLoading ? <p className="text-sm text-stone-400 py-6">Loading reviews…</p>
+          : reviews.length === 0 ? <div className="rounded-xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-500">No reviews yet for this product.</div>
+          : <div className="space-y-3">{reviews.map(review => <article key={review.id} className="rounded-xl border border-stone-200 bg-white p-4"><div className="flex items-center justify-between gap-3"><span className="text-amber-500 tracking-wide">{'★'.repeat(review.rating)}{'☆'.repeat(5-review.rating)}</span><span className="text-xs text-stone-400">{new Date(review.createdAt).toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric',timeZone:'Asia/Manila'})}</span></div><p className="text-sm text-stone-700 mt-2 whitespace-pre-wrap">{review.review}</p><p className="text-xs text-green-700 mt-2">Verified purchase</p></article>)}</div>}
+      </section>
     </div>
   );
 }

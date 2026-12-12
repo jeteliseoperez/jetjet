@@ -321,14 +321,15 @@ export async function fetchProductReviews(productId: string): Promise<ProductRev
   }));
 }
 
-export async function saveProductReview(orderId: string, productId: string, rating: number, review: string): Promise<void> {
+export async function saveProductReview(orderId: string, productId: string, rating: number | null, review: string | null): Promise<void> {
   const client = requireSupabase();
   const { data: authData, error: authError } = await client.auth.getUser();
   if (authError) throw authError;
   if (!authData.user) throw new Error('Please sign in to submit a review.');
-  const trimmedReview = review.trim();
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Error('Please choose a rating from 1 to 5 stars.');
-  if (!trimmedReview || trimmedReview.length > 2000) throw new Error('Please write a review between 1 and 2,000 characters.');
+  const trimmedReview = review?.trim() || null;
+  if (rating !== null && (!Number.isInteger(rating) || rating < 1 || rating > 5)) throw new Error('Please choose a rating from 1 to 5 stars.');
+  if (trimmedReview && trimmedReview.length > 2000) throw new Error('Your review must be 2,000 characters or fewer.');
+  if (rating === null && !trimmedReview) throw new Error('Please add a rating, write a review, or both.');
   const { error } = await client.from('product_reviews').upsert({
     customer_id: authData.user.id,
     order_id: orderId,

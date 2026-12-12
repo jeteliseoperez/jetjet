@@ -1,34 +1,68 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap');
 @import 'tailwindcss';
 
 @theme {
-  --color-primary: #F59E0B;
-  --color-primary-dark: #D97706;
-  --color-primary-darker: #92400E;
-  --color-primary-light: #FEF3C7;
-  --color-primary-lighter: #FFFBEB;
-  --color-accent: #F97316;
-  --color-accent-light: #FFF7ED;
-  --color-bg: #FFFCF5;
-  --color-card: #FFFFFF;
-  --color-text: #1C1917;
-  --color-muted: #78716C;
-  --color-border: #E7E5E4;
-  --color-success: #16A34A;
-  --color-success-light: #DCFCE7;
-  --color-danger: #DC2626;
-  --color-danger-light: #FEE2E2;
-  --color-warning: #D97706;
-  --color-warning-light: #FEF3C7;
-  --color-info: #0284C7;
-  --color-info-light: #E0F2FE;
-  --color-sidebar: #1C1917;
-  --color-sidebar-hover: #292524;
-  --font-display: 'Outfit', sans-serif;
-  --font-body: 'Inter', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --color-primary: #C96F4A;
+  --color-primary-dark: #A94F35;
+  --color-primary-darker: #713B32;
+  --color-primary-light: #F7E5D9;
+  --color-primary-lighter: #FBF4EC;
+  --color-accent: #8A985B;
+  --color-accent-light: #EEF0E4;
+  --color-bg: #F7F3EA;
+  --color-card: #FFFEFA;
+  --color-text: #292B24;
+  --color-muted: #77776B;
+  --color-border: #E5DED1;
+  --color-success: #657A4B;
+  --color-success-light: #E8EDDF;
+  --color-danger: #B84C43;
+  --color-danger-light: #F8E6E1;
+  --color-warning: #B77936;
+  --color-warning-light: #F5EBD5;
+  --color-info: #547C83;
+  --color-info-light: #E4ECEB;
+  --color-sidebar: #28342D;
+  --color-sidebar-hover: #35443A;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  /* Drymunch fruit-market palette: guava, leaf, oat and toasted seed */
+  --color-amber-50: #FBF4EC;
+  --color-amber-100: #F7E5D9;
+  --color-amber-200: #EBC9B8;
+  --color-amber-300: #DFA68D;
+  --color-amber-400: #D58A6D;
+  --color-amber-500: #C96F4A;
+  --color-amber-600: #B65D40;
+  --color-amber-700: #984B37;
+  --color-amber-800: #713B32;
+  --color-amber-900: #4E302B;
+  --color-orange-50: #F8F0E7;
+  --color-orange-100: #F0DDC9;
+  --color-orange-200: #E3C0A0;
+  --color-orange-300: #D39A70;
+  --color-orange-400: #C17B52;
+  --color-orange-500: #A96343;
+  --color-orange-600: #8D5038;
+  --color-orange-700: #713F30;
+  --color-orange-800: #59352C;
+  --color-orange-900: #3D2B26;
+  --color-stone-50: #F7F3EA;
+  --color-stone-100: #EFE9DD;
+  --color-stone-200: #E5DED1;
+  --color-stone-300: #D5CCBC;
+  --color-stone-400: #B5AD9E;
+  --color-stone-500: #918C7F;
+  --color-stone-600: #77776B;
+  --color-stone-700: #53594D;
+  --color-stone-800: #35443A;
+  --color-stone-900: #28342D;
+  --color-stone-950: #1E2923;
+
 }
 
 * {

@@ -27,18 +27,18 @@ export default function ProductDetailPage({ product, onNavigate, onAddToCart }: 
 
   const availableVariants = (product.variants || []).filter(variant => variant.isActive);
   const selectedVariant = availableVariants.find(variant => variant.id === selectedVariantId) || availableVariants[0];
-  const isOutOfStock = !selectedVariant || selectedVariant.stock < 1;
+  const isOutOfStock = product.status === 'Inactive' || product.isArchived || !selectedVariant || selectedVariant.stock < 1;
   const formatSize = (variant: ProductVariant) => variant.label;
 
   function handleAddToCart() {
-    if (!selectedVariant || qty > selectedVariant.stock) return;
+    if (product.status === 'Inactive' || product.isArchived || !selectedVariant || qty > selectedVariant.stock) return;
     onAddToCart(product!, qty, selectedVariant);
     setAdded(true);
     window.setTimeout(() => setAdded(false), 1800);
   }
 
   function handleBuyNow() {
-    if (!selectedVariant || qty > selectedVariant.stock) return;
+    if (product.status === 'Inactive' || product.isArchived || !selectedVariant || qty > selectedVariant.stock) return;
     onAddToCart(product!, qty, selectedVariant);
     onNavigate('cart');
   }
@@ -57,6 +57,7 @@ export default function ProductDetailPage({ product, onNavigate, onAddToCart }: 
         <div>
           <div className="flex items-center gap-2 mb-3"><span className="text-xs font-medium px-2 py-1 rounded-full bg-amber-100 text-amber-800">{product.category}</span><span className={`text-xs px-2 py-1 rounded-full ${product.status === 'Inactive' ? 'bg-red-100 text-red-700' : product.stock > 0 ? 'bg-green-100 text-green-700' : 'bg-stone-100 text-stone-600'}`}>{product.stock > 0 ? product.status : 'Out of stock'}</span></div>
           <p className="text-xs text-stone-400 font-mono mb-1">Product ID: {product.id}</p>
+          {(product.status === 'Inactive' || product.isArchived) && <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3 mb-4">This product is currently unavailable for purchase.</p>}
           <h1 className="text-4xl font-bold text-stone-900 font-display mb-4">{product.name}</h1>
           <p className="text-3xl font-bold text-amber-600 font-display mb-6">{selectedVariant ? `₱${selectedVariant.price.toFixed(2)}` : 'Price not available'}</p>
           <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 mb-6"><p className="text-stone-700 text-sm leading-relaxed">{product.description}</p></div>

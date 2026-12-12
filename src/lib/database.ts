@@ -301,7 +301,7 @@ export async function fetchMyProductReviews(orders: Order[]): Promise<ProductRev
   if (error) throw error;
   return (data || []).map((row: any) => ({
     id: row.id, customerId: row.customer_id, orderId: row.order_id,
-    productId: row.product_id, rating: Number(row.rating), review: row.review,
+    productId: row.product_id, rating: row.rating === null ? null : Number(row.rating), review: row.review,
     createdAt: row.created_at, updatedAt: row.updated_at,
   }));
 }

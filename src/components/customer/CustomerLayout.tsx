@@ -20,7 +20,7 @@ export default function CustomerLayout({ children, currentView, onNavigate, onLo
   ];
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#FFFCF5' }}>
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#F7F3EA' }}>
       {/* Top org banner */}
       <div className="bg-amber-800 text-amber-100 text-center py-1.5 text-xs font-display tracking-widest uppercase">
         Drymunch — Beverages Organization
@@ -35,7 +35,7 @@ export default function CustomerLayout({ children, currentView, onNavigate, onLo
             className="flex items-center gap-3 group"
           >
             <div className="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center shadow-sm group-hover:bg-amber-600 transition-colors">
-              <span className="text-white text-sm font-bold font-display">DM</span>
+              <svg aria-hidden="true" viewBox="0 0 32 32" className="w-6 h-6 text-white" fill="none"><path d="M16 27C9.5 23.5 6 18.8 7.2 13.8c.8-3.4 3.8-5.3 7-4.4 1.2-2.7 4.2-4 7-2.8 4.4 1.8 5.6 7.5 2.6 12.4C21.9 21.8 19.1 24.4 16 27Z" stroke="currentColor" strokeWidth="1.8"/><path d="M15 10c.7-3.2 3.1-5.3 6.4-5.8M13 16c2.5 1.3 4.4 3.4 5.4 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
             </div>
             <div className="leading-none">
               <p className="font-bold text-stone-900 font-display text-base">Drymunch</p>
@@ -120,7 +120,7 @@ export default function CustomerLayout({ children, currentView, onNavigate, onLo
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-lg bg-amber-500 flex items-center justify-center">
-                <span className="text-white text-xs font-bold font-display">DM</span>
+                <svg aria-hidden="true" viewBox="0 0 32 32" className="w-5 h-5 text-white" fill="none"><path d="M16 27C9.5 23.5 6 18.8 7.2 13.8c.8-3.4 3.8-5.3 7-4.4 1.2-2.7 4.2-4 7-2.8 4.4 1.8 5.6 7.5 2.6 12.4C21.9 21.8 19.1 24.4 16 27Z" stroke="currentColor" strokeWidth="1.8"/><path d="M15 10c.7-3.2 3.1-5.3 6.4-5.8M13 16c2.5 1.3 4.4 3.4 5.4 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
               </div>
               <div>
                 <p className="text-white font-semibold font-display text-sm">Drymunch — Beverages</p>

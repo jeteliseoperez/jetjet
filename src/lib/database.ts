@@ -139,6 +139,7 @@ export async function fetchProducts(): Promise<Product[]> {
   const { data, error } = await client
     .from('products')
     .select('*, product_variants(*)')
+    .eq('status', 'active')
     .eq('is_archived', false)
     .order('created_at');
   if (error) throw error;
@@ -531,6 +532,16 @@ export async function saveProduct(details: {
     p_reorder_level: details.reorderLevel,
     p_status: details.status === 'Inactive' ? 'inactive' : 'active',
     p_variants: variants,
+  });
+  if (error) throw error;
+  return fetchAdminProducts();
+}
+
+export async function setProductStatus(databaseId: string, status: 'Active' | 'Inactive') {
+  const client = requireSupabase();
+  const { error } = await client.rpc('set_product_status', {
+    p_product_id: databaseId,
+    p_status: status === 'Inactive' ? 'inactive' : 'active',
   });
   if (error) throw error;
   return fetchAdminProducts();

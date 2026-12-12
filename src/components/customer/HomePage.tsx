@@ -11,6 +11,7 @@ interface HomePageProps {
 export default function HomePage({ products, onNavigate, onOpenCatalog, onSelectProduct, onAddToCart }: HomePageProps) {
   const featured = products.filter(product => product.status !== 'Inactive').slice(0, 3);
   const categories = [
+    { label: 'Dried Snacks', description: 'Dried fruit and snack packs', color: 'from-emerald-600 to-green-800', icon: '🥭' },
     { label: 'Fruit Juice', description: 'Single-fruit refreshing juices', color: 'from-amber-500 to-amber-700', icon: '🍎' },
     { label: 'Lemonade', description: 'Bright and citrusy drinks', color: 'from-blue-500 to-cyan-600', icon: '🍋' },
     { label: 'Iced Tea', description: 'Chilled tea refreshments', color: 'from-orange-400 to-orange-600', icon: '🧋' },
@@ -39,7 +40,7 @@ export default function HomePage({ products, onNavigate, onOpenCatalog, onSelect
 
       <section className="max-w-6xl mx-auto px-6 py-14">
         <h2 className="text-2xl font-bold text-stone-900 font-display mb-6">Shop by Category</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {categories.map(category => {
             const count = products.filter(product => product.category === category.label && product.status !== 'Inactive').length;
             return <button key={category.label} onClick={() => onOpenCatalog(category.label)} className={`bg-gradient-to-br ${category.color} rounded-2xl p-6 text-left text-white hover:scale-[1.02] transition-transform shadow-md`}><div className="text-3xl mb-3">{category.icon}</div><p className="font-bold text-lg font-display">{category.label}</p><p className="text-white/80 text-xs mt-0.5">{category.description}</p><p className="text-white/90 text-xs mt-2">{count} available</p></button>;

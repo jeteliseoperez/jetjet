@@ -4,14 +4,15 @@ import type { View, Product } from '../../types';
 
 interface CatalogPageProps {
   products: Product[];
+  initialCategory?: string;
   onNavigate: (view: View) => void;
   onSelectProduct: (p: Product) => void;
   onAddToCart: (product: Product) => void;
 }
 
-export default function CatalogPage({ products, onNavigate, onSelectProduct, onAddToCart }: CatalogPageProps) {
+export default function CatalogPage({ products, initialCategory = 'All', onNavigate, onSelectProduct, onAddToCart }: CatalogPageProps) {
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('All');
+  const [category, setCategory] = useState(initialCategory);
   const [sortBy, setSortBy] = useState('default');
   const [addedId, setAddedId] = useState<string | null>(null);
 

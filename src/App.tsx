@@ -63,7 +63,8 @@ export default function App() {
     const [loadedProducts, loadedOrders, loadedProfile] = await Promise.all([
       fetchProducts(), fetchMyOrders(), fetchCurrentProfile(),
     ]);
-    setProducts(loadedProducts); setCustomerOrders(loadedOrders); setProfile(loadedProfile);
+    const loadedReviews = await fetchMyProductReviews(loadedOrders);
+    setProducts(loadedProducts); setCustomerOrders(loadedOrders); setCustomerReviews(loadedReviews); setProfile(loadedProfile);
   }
 
   async function refreshAdminData() {
@@ -114,8 +115,9 @@ export default function App() {
           setAdminOrders([]); setAdminCustomers([]); setAdminStaff([]);
         } else {
           const loadedOrders = await fetchMyOrders();
+          const loadedReviews = await fetchMyProductReviews(loadedOrders);
           if (!active) return;
-          setCustomerOrders(loadedOrders);
+          setCustomerOrders(loadedOrders); setCustomerReviews(loadedReviews);
         }
         const initialView: View = loadedProfile.role === 'sales_manager' ? 'admin-customers'
           : loadedProfile.role === 'inventory_manager' ? 'admin-products'

@@ -386,7 +386,7 @@ export default function App() {
       />;
       case 'order-confirmation': return <OrderConfirmationPage lastOrder={lastOrder} onNavigate={navigate} />;
       case 'customer-profile': return <CustomerProfilePage profile={profile} orders={customerOrders} onNavigate={navigate} onSave={handleSaveProfile} />;
-      case 'my-orders': return <MyOrdersPage onNavigate={navigate} orders={customerOrders} reviews={customerReviews} onSaveReview={async (orderId, productId, rating, review) => { await saveProductReview(orderId, productId, rating, review); setCustomerReviews(await fetchMyProductReviews(customerOrders)); }} onCancelOrder={handleCancelCustomerOrder} />;
+      case 'my-orders': return <MyOrdersPage onNavigate={navigate} orders={customerOrders} reviews={customerReviews} onSaveReview={async (orderId, productId, rating, review) => { await saveProductReview(orderId, productId, rating, review); const [latestOrders, latestReviews] = await Promise.all([fetchMyOrders(), fetchMyProductReviews()]); setCustomerOrders(latestOrders); setCustomerReviews(latestReviews); }} onCancelOrder={handleCancelCustomerOrder} />;
       default: return <HomePage products={products} onNavigate={navigate} onOpenCatalog={openCatalog} onSelectProduct={selectProduct} onAddToCart={addToCart} />;
     }
   })();

@@ -95,3 +95,14 @@ export interface AppState {
   editingProduct: Product | null;
   adminSection: string;
 }
+
+export interface ProductReview {
+  id: string;
+  customerId: string;
+  orderId: string;
+  productId: string;
+  rating: number;
+  review: string;
+  createdAt: string;
+  updatedAt: string;
+}

@@ -70,7 +70,7 @@ export default function EditProductPage({ product, onNavigate, onSave }: EditPro
         reorderLevel,
         description: form.description.trim(),
         imageUrl,
-        status: 'Active',
+        status: selectedProduct.status === 'Inactive' ? 'Inactive' : 'Active',
         variants: prepared,
       });
     } catch (saveError) {

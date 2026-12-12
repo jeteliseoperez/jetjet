@@ -101,8 +101,8 @@ export interface ProductReview {
   customerId: string;
   orderId: string;
   productId: string;
-  rating: number;
-  review: string;
+  rating: number | null;
+  review: string | null;
   createdAt: string;
   updatedAt: string;
 }

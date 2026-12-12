@@ -31,7 +31,7 @@ export default function ProductsPage({ products, onNavigate, onEditProduct, onAr
     if (!product.databaseId) return;
     const confirmed = window.confirm(action === 'archive'
       ? `Archive ${product.name}? It will be hidden from customers but kept in your archive and past orders.`
-      : `Restore ${product.name}? It will become available in the customer catalog again.`);
+      : `Restore ${product.name} to the Products list? Its current Active or Inactive status will be preserved.`);
     if (!confirmed) return;
     setBusyId(product.id);
     try {
@@ -103,7 +103,7 @@ export default function ProductsPage({ products, onNavigate, onEditProduct, onAr
           </table>
         </div>
         {filtered.length === 0 && <p className="text-center py-10 text-sm text-stone-400">{section === 'archive' ? 'No archived products yet.' : 'No products match your search.'}</p>}
-        <div className="px-5 py-3 border-t border-stone-100 text-xs text-stone-500">{section === 'archive' ? 'Restoring a product makes it available in the customer catalog again.' : 'Archived products are retained for records and can be restored anytime.'}</div>
+        <div className="px-5 py-3 border-t border-stone-100 text-xs text-stone-500">{section === 'archive' ? 'Restoring returns the product to the Products list and preserves its Active or Inactive status.' : 'Archived products are retained for records and can be restored anytime.'}</div>
       </div>
     </div>
   );

@@ -54,6 +54,7 @@ export default function App() {
   const [adminCustomers, setAdminCustomers] = useState<AdminCustomer[]>([]);
   const [adminStaff, setAdminStaff] = useState<AppProfile[]>([]);
   const [viewAfterLogin, setViewAfterLogin] = useState<View | null>(null);
+  const [catalogCategory, setCatalogCategory] = useState('All');
 
   async function refreshCustomerData() {
     const [loadedProducts, loadedOrders, loadedProfile] = await Promise.all([
@@ -124,6 +125,11 @@ export default function App() {
     restoreSession();
     return () => { active = false; };
   }, []);
+
+  function openCatalog(category = 'All') {
+    setCatalogCategory(category);
+    navigate('catalog');
+  }
 
   function navigate(view: View) {
     if (!state.isLoggedIn && ['checkout', 'my-orders', 'customer-profile'].includes(view)) {
@@ -362,8 +368,8 @@ export default function App() {
 
   const customerContent = (() => {
     switch (currentView) {
-      case 'home': return <HomePage products={products} onNavigate={navigate} onSelectProduct={selectProduct} onAddToCart={addToCart} />;
-      case 'catalog': return <CatalogPage products={products} onNavigate={navigate} onSelectProduct={selectProduct} onAddToCart={addToCart} />;
+      case 'home': return <HomePage products={products} onNavigate={navigate} onOpenCatalog={openCatalog} onSelectProduct={selectProduct} onAddToCart={addToCart} />;
+      case 'catalog': return <CatalogPage products={products} initialCategory={catalogCategory} onNavigate={navigate} onSelectProduct={selectProduct} onAddToCart={addToCart} />;
       case 'product-detail': return <ProductDetailPage product={selectedProduct} onNavigate={navigate} onAddToCart={addToCart} />;
       case 'cart': return <CartPage cart={cart} onNavigate={navigate} onUpdateQty={updateCartQty} onRemove={removeFromCart} />;
       case 'checkout': return <CheckoutPage
@@ -375,7 +381,7 @@ export default function App() {
       case 'order-confirmation': return <OrderConfirmationPage lastOrder={lastOrder} onNavigate={navigate} />;
       case 'customer-profile': return <CustomerProfilePage profile={profile} orders={customerOrders} onNavigate={navigate} onSave={handleSaveProfile} />;
       case 'my-orders': return <MyOrdersPage onNavigate={navigate} orders={customerOrders} onCancelOrder={handleCancelCustomerOrder} />;
-      default: return <HomePage products={products} onNavigate={navigate} onSelectProduct={selectProduct} onAddToCart={addToCart} />;
+      default: return <HomePage products={products} onNavigate={navigate} onOpenCatalog={openCatalog} onSelectProduct={selectProduct} onAddToCart={addToCart} />;
     }
   })();
 

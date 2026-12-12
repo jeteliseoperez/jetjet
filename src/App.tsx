@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { View, Product, ProductVariant, CartItem, Order, AppState } from './types';
+import type { View, Product, ProductVariant, CartItem, Order, AppState, ProductReview } from './types';
 import {
-  fetchProducts, fetchAdminProducts, submitOrder, fetchCurrentProfile, fetchMyOrders, fetchAdminOrders, cancelCustomerOrder,
+  fetchProducts, fetchAdminProducts, submitOrder, fetchCurrentProfile, fetchMyOrders, fetchMyProductReviews, saveProductReview, fetchAdminOrders, cancelCustomerOrder,
   fetchAdminCustomers, fetchAdminStaff, createStaffAccount, saveProduct, archiveProduct, restoreProduct,
   adjustProductStock, updateOrderStatus, updateOrderPaymentStatus, saveCurrentProfile, updateCurrentPassword,
   saveAdminCustomer, updateAccountAccess,
@@ -49,7 +49,7 @@ export default function App() {
   const [lastOrder, setLastOrder] = useState<Order | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [profile, setProfile] = useState<AppProfile | null>(null);
-  const [customerOrders, setCustomerOrders] = useState<Order[]>([]);
+  const [customerOrders, setCustomerOrders] = useState<Order[]>([]);\n  const [customerReviews, setCustomerReviews] = useState<ProductReview[]>([]);
   const [adminOrders, setAdminOrders] = useState<AdminOrder[]>([]);
   const [adminCustomers, setAdminCustomers] = useState<AdminCustomer[]>([]);
   const [adminStaff, setAdminStaff] = useState<AppProfile[]>([]);
@@ -178,7 +178,7 @@ export default function App() {
   async function handleLogout() {
     await supabase?.auth.signOut();
     setState({ ...initialState }); setLastOrder(null); setProfile(null);
-    setCustomerOrders([]); setAdminOrders([]); setAdminCustomers([]); setAdminStaff([]);
+    setCustomerOrders([]); setCustomerReviews([]); setAdminOrders([]); setAdminCustomers([]); setAdminStaff([]);
     setProducts(await fetchProducts().catch(() => []));
   }
 
@@ -380,7 +380,7 @@ export default function App() {
       />;
       case 'order-confirmation': return <OrderConfirmationPage lastOrder={lastOrder} onNavigate={navigate} />;
       case 'customer-profile': return <CustomerProfilePage profile={profile} orders={customerOrders} onNavigate={navigate} onSave={handleSaveProfile} />;
-      case 'my-orders': return <MyOrdersPage onNavigate={navigate} orders={customerOrders} onCancelOrder={handleCancelCustomerOrder} />;
+      case 'my-orders': return <MyOrdersPage onNavigate={navigate} orders={customerOrders} reviews={customerReviews} onSaveReview={async (orderId, productId, rating, review) => { await saveProductReview(orderId, productId, rating, review); setCustomerReviews(await fetchMyProductReviews(customerOrders)); }} onCancelOrder={handleCancelCustomerOrder} />;
       default: return <HomePage products={products} onNavigate={navigate} onOpenCatalog={openCatalog} onSelectProduct={selectProduct} onAddToCart={addToCart} />;
     }
   })();

@@ -53,6 +53,13 @@ const NAV_ITEMS: { label: string; view: View; icon: React.ReactNode; section?: s
     )
   },
   {
+    label: 'Customer Reviews', view: 'admin-reviews', icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.127a.563.563 0 00.475.345l5.54.444a.563.563 0 01.32.988l-4.22 3.62a.563.563 0 00-.182.557l1.29 5.4a.563.563 0 01-.84.61l-4.75-2.88a.563.563 0 00-.584 0l-4.75 2.88a.563.563 0 01-.84-.61l1.29-5.4a.563.563 0 00-.182-.557l-4.22-3.62a.563.563 0 01.32-.988l5.54-.444a.563.563 0 00.475-.345l2.125-5.127z" />
+      </svg>
+    )
+  },
+  {
     label: 'Staff', view: 'admin-staff', icon: (
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />

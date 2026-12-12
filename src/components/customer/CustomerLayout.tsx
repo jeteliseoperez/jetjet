@@ -7,15 +7,16 @@ interface CustomerLayoutProps {
   onLogout: () => void;
   cartItems: CartItem[];
   profileName?: string;
+  isLoggedIn: boolean;
 }
 
-export default function CustomerLayout({ children, currentView, onNavigate, onLogout, cartItems, profileName = '' }: CustomerLayoutProps) {
+export default function CustomerLayout({ children, currentView, onNavigate, onLogout, cartItems, profileName = '', isLoggedIn }: CustomerLayoutProps) {
   const totalCartItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   const navLinks: { label: string; view: View }[] = [
     { label: 'Home', view: 'home' },
     { label: 'Catalog', view: 'catalog' },
-    { label: 'My Orders', view: 'my-orders' },
+    ...(isLoggedIn ? [{ label: 'My Orders', view: 'my-orders' as View }] : []),
   ];
 
   return (
@@ -74,25 +75,36 @@ export default function CustomerLayout({ children, currentView, onNavigate, onLo
                 </span>
               )}
             </button>
-            <button
-              onClick={() => onNavigate('customer-profile')}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-stone-700 hover:bg-stone-50 transition-all border border-stone-200"
-            >
-              <div className="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center">
-                <span className="text-white text-xs font-bold">{profileName ? profileName.trim().charAt(0).toUpperCase() : "U"}</span>
-              </div>
-              <span className="font-medium hidden md:inline">{profileName || "My Account"}</span>
-            </button>
-            <button
-              onClick={onLogout}
-              aria-label="Log out"
-              title="Log out"
-              className="p-2 rounded-lg text-stone-500 hover:text-red-600 hover:bg-red-50 transition-all"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
-            </button>
+            {isLoggedIn ? (
+              <>
+                <button
+                  onClick={() => onNavigate('customer-profile')}
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-stone-700 hover:bg-stone-50 transition-all border border-stone-200"
+                >
+                  <div className="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center">
+                    <span className="text-white text-xs font-bold">{profileName ? profileName.trim().charAt(0).toUpperCase() : "U"}</span>
+                  </div>
+                  <span className="font-medium hidden md:inline">{profileName || "My Account"}</span>
+                </button>
+                <button
+                  onClick={onLogout}
+                  aria-label="Log out"
+                  title="Log out"
+                  className="p-2 rounded-lg text-stone-500 hover:text-red-600 hover:bg-red-50 transition-all"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                  </svg>
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={() => onNavigate('login')}
+                className="bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm px-5 py-2 rounded-xl transition-colors"
+              >
+                Log In
+              </button>
+            )}
           </div>
         </div>
       </nav>

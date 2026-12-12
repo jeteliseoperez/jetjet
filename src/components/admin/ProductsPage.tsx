@@ -7,9 +7,10 @@ interface ProductsPageProps {
   onEditProduct: (product: Product) => void;
   onArchiveProduct: (product: Product) => Promise<void>;
   onRestoreProduct: (product: Product) => Promise<void>;
+  onChangeStatus: (product: Product, status: 'Active' | 'Inactive') => Promise<void>;
 }
 
-export default function ProductsPage({ products, onNavigate, onEditProduct, onArchiveProduct, onRestoreProduct }: ProductsPageProps) {
+export default function ProductsPage({ products, onNavigate, onEditProduct, onArchiveProduct, onRestoreProduct, onChangeStatus }: ProductsPageProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [section, setSection] = useState<'products' | 'archive'>('products');
@@ -23,6 +24,7 @@ export default function ProductsPage({ products, onNavigate, onEditProduct, onAr
   const statusColors: Record<string, string> = {
     Active: 'bg-green-100 text-green-700',
     'Low Stock': 'bg-amber-100 text-amber-700',
+    Inactive: 'bg-red-100 text-red-700',
   };
 
   async function runProductAction(product: Product, action: 'archive' | 'restore') {
@@ -42,6 +44,23 @@ export default function ProductsPage({ products, onNavigate, onEditProduct, onAr
     }
   }
 
+  async function runProductStatusAction(product: Product, status: 'Active' | 'Inactive') {
+    if (!product.databaseId) return;
+    const action = status === 'Inactive' ? 'deactivate' : 'activate';
+    const confirmed = window.confirm(status === 'Inactive'
+      ? `Deactivate ${product.name}? Customers will no longer see or purchase it. Its product details, stock, and past orders will be kept.`
+      : `Activate ${product.name}? It will become available in the customer catalog again.`);
+    if (!confirmed) return;
+    setBusyId(product.id);
+    try {
+      await onChangeStatus(product, status);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : `Unable to ${action} product.`);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
@@ -55,7 +74,7 @@ export default function ProductsPage({ products, onNavigate, onEditProduct, onAr
       <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
         <div className="px-5 py-4 border-b border-stone-100 flex flex-col sm:flex-row gap-3">
           <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search products..." className="flex-1 border border-stone-200 rounded-xl px-4 py-2 text-sm bg-stone-50" />
-          {section === 'products' && <div className="flex gap-2 flex-wrap">{['All', 'Active', 'Low Stock'].map(status => <button key={status} onClick={() => setStatusFilter(status)} className={`px-3 py-2 rounded-xl text-xs font-medium ${statusFilter === status ? 'bg-amber-500 text-white' : 'bg-stone-100 text-stone-600'}`}>{status}</button>)}</div>}
+          {section === 'products' && <div className="flex gap-2 flex-wrap">{['All', 'Active', 'Low Stock', 'Inactive'].map(status => <button key={status} onClick={() => setStatusFilter(status)} className={`px-3 py-2 rounded-xl text-xs font-medium ${statusFilter === status ? 'bg-amber-500 text-white' : 'bg-stone-100 text-stone-600'}`}>{status}</button>)}</div>}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -70,7 +89,13 @@ export default function ProductsPage({ products, onNavigate, onEditProduct, onAr
                   <td className="px-5 py-4">{product.stock} units</td>
                   <td className="px-5 py-4"><span className={`text-xs px-2 py-1 rounded-full ${statusColors[product.status]}`}>{section === 'archive' ? 'Archived' : product.status}</span></td>
                   <td className="px-5 py-4"><div className="flex gap-2">
-                    {section === 'products' ? <><button onClick={() => { onEditProduct(product); onNavigate('admin-edit-product'); }} className="px-3 py-1.5 text-xs text-amber-600 border border-amber-300 rounded-lg">Edit</button><button onClick={() => runProductAction(product, 'archive')} disabled={busyId === product.id} className="px-3 py-1.5 text-xs text-red-600 border border-red-200 rounded-lg disabled:opacity-40">{busyId === product.id ? 'Saving…' : 'Archive'}</button></> : <button onClick={() => runProductAction(product, 'restore')} disabled={busyId === product.id} className="px-3 py-1.5 text-xs text-green-700 border border-green-300 rounded-lg disabled:opacity-40">{busyId === product.id ? 'Restoring…' : 'Restore'}</button>}
+                    {section === 'products' ? <>
+                      <button onClick={() => { onEditProduct(product); onNavigate('admin-edit-product'); }} className="px-3 py-1.5 text-xs text-amber-600 border border-amber-300 rounded-lg">Edit</button>
+                      {product.status === 'Inactive'
+                        ? <button onClick={() => runProductStatusAction(product, 'Active')} disabled={busyId === product.id} className="px-3 py-1.5 text-xs text-green-700 border border-green-300 rounded-lg disabled:opacity-40">{busyId === product.id ? 'Saving…' : 'Activate'}</button>
+                        : <button onClick={() => runProductStatusAction(product, 'Inactive')} disabled={busyId === product.id} className="px-3 py-1.5 text-xs text-red-600 border border-red-200 rounded-lg disabled:opacity-40">{busyId === product.id ? 'Saving…' : 'Deactivate'}</button>}
+                      <button onClick={() => runProductAction(product, 'archive')} disabled={busyId === product.id} className="px-3 py-1.5 text-xs text-stone-600 border border-stone-200 rounded-lg disabled:opacity-40">{busyId === product.id ? 'Saving…' : 'Archive'}</button>
+                    </> : <button onClick={() => runProductAction(product, 'restore')} disabled={busyId === product.id} className="px-3 py-1.5 text-xs text-green-700 border border-green-300 rounded-lg disabled:opacity-40">{busyId === product.id ? 'Restoring…' : 'Restore'}</button>}
                   </div></td>
                 </tr>
               ))}

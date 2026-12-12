@@ -3,7 +3,7 @@ export type View =
   | 'checkout' | 'order-confirmation' | 'customer-profile' | 'my-orders'
   | 'admin-dashboard' | 'admin-products' | 'admin-add-product' | 'admin-edit-product'
   | 'admin-customers' | 'admin-transactions' | 'admin-inventory'
-  | 'admin-reports' | 'admin-staff' | 'admin-profile' | 'admin-settings';
+  | 'admin-reports' | 'admin-reviews' | 'admin-staff' | 'admin-profile' | 'admin-settings';
 
 export interface ProductVariant {
   id: string;

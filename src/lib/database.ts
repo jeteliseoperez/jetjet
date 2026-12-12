@@ -285,18 +285,15 @@ export async function fetchMyOrders(): Promise<Order[]> {
 }
 
 
-export async function fetchMyProductReviews(orders: Order[]): Promise<ProductReview[]> {
+export async function fetchMyProductReviews(_orders?: Order[]): Promise<ProductReview[]> {
   const client = requireSupabase();
   const { data: authData, error: authError } = await client.auth.getUser();
   if (authError) throw authError;
   if (!authData.user) return [];
-  const orderIds = orders.map(order => order.databaseId).filter((id): id is string => Boolean(id));
-  if (!orderIds.length) return [];
   const { data, error } = await client
     .from('product_reviews')
     .select('id,customer_id,order_id,product_id,rating,review,created_at,updated_at')
     .eq('customer_id', authData.user.id)
-    .in('order_id', orderIds)
     .order('created_at', { ascending: false });
   if (error) throw error;
   return (data || []).map((row: any) => ({

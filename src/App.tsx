@@ -227,6 +227,18 @@ export default function App() {
     const cartSnapshot = [...state.cart];
     if (!cartSnapshot.length) throw new Error('Your cart is empty.');
 
+    const currentProducts = await fetchProducts();
+    const unavailableItems = cartSnapshot.flatMap(item => {
+      const liveProduct = currentProducts.find(product => product.databaseId === item.product.databaseId);
+      const liveVariant = liveProduct?.variants.find(variant => variant.id === item.variant.id);
+      if (!liveProduct || !liveVariant) return [`${item.product.name} (${item.variant.label}) is no longer available.`];
+      if (liveVariant.stock < item.quantity) return [`${item.product.name} (${item.variant.label}) now has only ${liveVariant.stock} unit(s) available.`];
+      return [];
+    });
+    if (unavailableItems.length) {
+      throw new Error(`Please review your cart before checking out: ${unavailableItems.join(' ')}`);
+    }
+
     const updatedProfile = await saveCurrentProfile({
       name: details.name,
       phone: details.contact,

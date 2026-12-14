@@ -13,6 +13,8 @@ export default function AdminProfilePage({ profile, onSave, onUpdatePassword }: 
   const [name, setName] = useState(profile?.name || '');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordBusy, setPasswordBusy] = useState(false);
 
   useEffect(() => setName(profile?.name || ''), [profile]);
@@ -58,8 +60,28 @@ export default function AdminProfilePage({ profile, onSave, onUpdatePassword }: 
         <h2 className="font-bold text-stone-900 text-lg mb-2">Change Password</h2>
         <p className="text-xs text-stone-400 mb-4">Choose a new password for this signed-in account.</p>
         <div className="space-y-3">
-          <div><label className="block text-xs font-semibold text-stone-500 uppercase mb-1.5">New Password</label><input type="password" autoComplete="new-password" minLength={6} required value={newPassword} onChange={event => setNewPassword(event.target.value)} className="w-full border border-stone-200 rounded-xl px-4 py-2.5 text-sm" /></div>
-          <div><label className="block text-xs font-semibold text-stone-500 uppercase mb-1.5">Confirm New Password</label><input type="password" autoComplete="new-password" minLength={6} required value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} className="w-full border border-stone-200 rounded-xl px-4 py-2.5 text-sm" /></div>
+          <div>
+            <label className="block text-xs font-semibold text-stone-500 uppercase mb-1.5">New Password</label>
+            <div className="relative">
+              <input type={showNewPassword ? 'text' : 'password'} autoComplete="new-password" minLength={6} required value={newPassword} onChange={event => setNewPassword(event.target.value)} className="w-full border border-stone-200 rounded-xl px-4 pr-12 py-2.5 text-sm" />
+              <button type="button" onClick={() => setShowNewPassword(value => !value)} aria-label={showNewPassword ? 'Hide new password' : 'Show new password'} aria-pressed={showNewPassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400 rounded p-1">
+                <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {showNewPassword ? <><path d="M3 3l18 18" /><path d="M10.6 10.6a2 2 0 002.8 2.8" /><path d="M9.9 5.2A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.8 10.8 0 004.1-.8" /></> : <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>}
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-stone-500 uppercase mb-1.5">Confirm New Password</label>
+            <div className="relative">
+              <input type={showConfirmPassword ? 'text' : 'password'} autoComplete="new-password" minLength={6} required value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} className="w-full border border-stone-200 rounded-xl px-4 pr-12 py-2.5 text-sm" />
+              <button type="button" onClick={() => setShowConfirmPassword(value => !value)} aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'} aria-pressed={showConfirmPassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400 rounded p-1">
+                <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {showConfirmPassword ? <><path d="M3 3l18 18" /><path d="M10.6 10.6a2 2 0 002.8 2.8" /><path d="M9.9 5.2A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.8 10.8 0 004.1-.8" /></> : <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>}
+                </svg>
+              </button>
+            </div>
+          </div>
           <button type="submit" disabled={passwordBusy} className="bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-white font-bold py-2.5 px-6 rounded-xl text-sm">{passwordBusy ? 'Updating…' : 'Update Password'}</button>
         </div>
       </form>

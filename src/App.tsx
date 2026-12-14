@@ -362,7 +362,7 @@ export default function App() {
   if (ADMIN_VIEWS.includes(currentView) || isAdmin) {
     const adminContent = (() => {
       switch (currentView) {
-        case 'admin-dashboard': return <DashboardPage products={products} orders={adminOrders} onNavigate={navigate} />;
+        case 'admin-dashboard': return <DashboardPage products={products} orders={adminOrders} customers={adminCustomers} onNavigate={navigate} />;
         case 'admin-products': return <ProductsPage products={products} onNavigate={navigate} onEditProduct={setEditingProduct} onArchiveProduct={handleArchiveProduct} onRestoreProduct={handleRestoreProduct} onChangeStatus={handleChangeProductStatus} />;
         case 'admin-add-product': return <AddProductPage onNavigate={navigate} onSave={handleSaveProduct} />;
         case 'admin-edit-product': return <EditProductPage product={editingProduct} onNavigate={navigate} onSave={handleSaveProduct} />;

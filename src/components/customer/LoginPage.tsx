@@ -14,6 +14,8 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -24,6 +26,8 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
     setNotice('');
     setPassword('');
     setConfirmPassword('');
+    setShowPassword(false);
+    setShowConfirmPassword(false);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -199,16 +203,23 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
             <label className="block text-xs font-semibold text-stone-600 mb-1.5 font-display uppercase tracking-wide">
               Password
             </label>
-            <input
-              type="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder={isSignUp ? 'At least 8 characters' : 'Enter your password'}
-              autoComplete={isSignUp ? 'new-password' : 'current-password'}
-              minLength={isSignUp ? 8 : undefined}
-              required
-              className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm text-stone-800 bg-white focus:border-amber-400 focus:ring-2 focus:ring-amber-100 transition-all placeholder-stone-300"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder={isSignUp ? 'At least 8 characters' : 'Enter your password'}
+                autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                minLength={isSignUp ? 8 : undefined}
+                required
+                className="w-full border border-stone-200 rounded-xl pl-4 pr-12 py-3 text-sm text-stone-800 bg-white focus:border-amber-400 focus:ring-2 focus:ring-amber-100 transition-all placeholder-stone-300"
+              />
+              <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400 rounded p-1">
+                <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {showPassword ? <><path d="M3 3l18 18" /><path d="M10.6 10.6a2 2 0 002.8 2.8" /><path d="M9.9 5.2A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.8 10.8 0 004.1-.8" /></> : <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>}
+                </svg>
+              </button>
+            </div>
           </div>
 
           {isSignUp && (
@@ -216,16 +227,23 @@ export default function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
               <label className="block text-xs font-semibold text-stone-600 mb-1.5 font-display uppercase tracking-wide">
                 Confirm Password
               </label>
-              <input
-                type="password"
-                value={confirmPassword}
-                onChange={e => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter your password"
-                autoComplete="new-password"
-                minLength={8}
-                required
-                className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm text-stone-800 bg-white focus:border-amber-400 focus:ring-2 focus:ring-amber-100 transition-all placeholder-stone-300"
-              />
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  value={confirmPassword}
+                  onChange={e => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter your password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                  className="w-full border border-stone-200 rounded-xl pl-4 pr-12 py-3 text-sm text-stone-800 bg-white focus:border-amber-400 focus:ring-2 focus:ring-amber-100 transition-all placeholder-stone-300"
+                />
+                <button type="button" onClick={() => setShowConfirmPassword(value => !value)} aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'} aria-pressed={showConfirmPassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400 rounded p-1">
+                  <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    {showConfirmPassword ? <><path d="M3 3l18 18" /><path d="M10.6 10.6a2 2 0 002.8 2.8" /><path d="M9.9 5.2A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.8 10.8 0 004.1-.8" /></> : <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>}
+                  </svg>
+                </button>
+              </div>
             </div>
           )}
 

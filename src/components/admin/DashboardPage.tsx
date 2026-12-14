@@ -60,7 +60,7 @@ export default function DashboardPage({ products, orders, customers, onNavigate 
     { label: 'Units in Stock', value: totalUnits.toLocaleString(), sub: `${lowStock} products at/below reorder level`, icon: '🏪', color: 'text-purple-600' },
   ];
   const customerTotals = new Map<string, { totalSpent: number; orderCount: number }>();
-  orders.filter(order => !order.isSample && order.status !== 'Cancelled').forEach(order => {
+  orders.filter(order => order.status !== 'Cancelled').forEach(order => {
     const current = customerTotals.get(order.customerId) || { totalSpent: 0, orderCount: 0 };
     current.totalSpent += order.total;
     current.orderCount += 1;
@@ -156,7 +156,7 @@ export default function DashboardPage({ products, orders, customers, onNavigate 
         <div className="px-6 py-4 border-b border-stone-100 flex items-center justify-between">
           <div>
             <h2 className="font-bold text-stone-800 font-display">Top Customers</h2>
-            <p className="text-xs text-stone-400 mt-1">Top 5 customers ranked by spending on non-sample orders</p>
+            <p className="text-xs text-stone-400 mt-1">Top 5 customers ranked by spending across sample and real orders</p>
           </div>
           <button onClick={() => onNavigate('admin-customers')} className="text-sm text-amber-600 font-semibold">View customers</button>
         </div>

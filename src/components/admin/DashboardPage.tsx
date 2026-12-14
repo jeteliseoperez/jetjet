@@ -3,11 +3,12 @@ import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
 import type { View, Product } from '../../types';
-import { fetchHistoricalSampleOrders, type AdminOrder, type SampleDashboardOrder } from '../../lib/database';
+import { fetchHistoricalSampleOrders, type AdminOrder, type AdminCustomer, type SampleDashboardOrder } from '../../lib/database';
 
 interface DashboardPageProps {
   products: Product[];
   orders: AdminOrder[];
+  customers: AdminCustomer[];
   onNavigate: (view: View) => void;
 }
 
@@ -18,7 +19,7 @@ const statusColors: Record<string, string> = {
   Cancelled: 'bg-red-100 text-red-700',
 };
 
-export default function DashboardPage({ products, orders, onNavigate }: DashboardPageProps) {
+export default function DashboardPage({ products, orders, customers, onNavigate }: DashboardPageProps) {
   const [selectedYear, setSelectedYear] = useState('all');
   const [sampleOrders, setSampleOrders] = useState<SampleDashboardOrder[]>([]);
   const [sampleLoading, setSampleLoading] = useState(true);
@@ -58,6 +59,21 @@ export default function DashboardPage({ products, orders, onNavigate }: Dashboar
     { label: 'Sales', value: `₱${totalSales.toLocaleString('en-PH', { maximumFractionDigits: 2 })}`, sub: 'Non-cancelled order totals', icon: '💰', color: 'text-green-600' },
     { label: 'Units in Stock', value: totalUnits.toLocaleString(), sub: `${lowStock} products at/below reorder level`, icon: '🏪', color: 'text-purple-600' },
   ];
+  const customerTotals = new Map<string, { totalSpent: number; orderCount: number }>();
+  orders.filter(order => !order.isSample && order.status !== 'Cancelled').forEach(order => {
+    const current = customerTotals.get(order.customerId) || { totalSpent: 0, orderCount: 0 };
+    current.totalSpent += order.total;
+    current.orderCount += 1;
+    customerTotals.set(order.customerId, current);
+  });
+  const topCustomers = [...customerTotals.entries()]
+    .map(([customerId, totals]) => ({
+      customerId,
+      name: customers.find(customer => customer.id === customerId)?.name || 'Customer',
+      ...totals,
+    }))
+    .sort((a, b) => b.totalSpent - a.totalSpent)
+    .slice(0, 5);
   const recentOrders = orders.slice(0, 8);
 
   return (
@@ -134,6 +150,35 @@ export default function DashboardPage({ products, orders, onNavigate }: Dashboar
             </ResponsiveContainer>
           ) : <p className="text-sm text-stone-400 py-16 text-center">No product orders yet.</p>}
         </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
+        <div className="px-6 py-4 border-b border-stone-100 flex items-center justify-between">
+          <div>
+            <h2 className="font-bold text-stone-800 font-display">Top Customers</h2>
+            <p className="text-xs text-stone-400 mt-1">Top 5 customers ranked by spending on non-sample orders</p>
+          </div>
+          <button onClick={() => onNavigate('admin-customers')} className="text-sm text-amber-600 font-semibold">View customers</button>
+        </div>
+        {topCustomers.length === 0 ? (
+          <div className="text-center py-10 text-sm text-stone-400">No customer purchases yet.</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-stone-50"><tr>{['Rank', 'Customer', 'Orders', 'Total Spent'].map(label => <th key={label} className="px-5 py-3 text-left text-xs text-stone-500 uppercase">{label}</th>)}</tr></thead>
+              <tbody className="divide-y divide-stone-100">
+                {topCustomers.map((customer, index) => (
+                  <tr key={customer.customerId}>
+                    <td className="px-5 py-3 font-bold text-amber-600">#{index + 1}</td>
+                    <td className="px-5 py-3 font-medium text-stone-800">{customer.name}</td>
+                    <td className="px-5 py-3 text-stone-600">{customer.orderCount}</td>
+                    <td className="px-5 py-3 font-semibold text-stone-800">₱{customer.totalSpent.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">

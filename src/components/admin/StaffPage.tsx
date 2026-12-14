@@ -21,6 +21,8 @@ export default function StaffPage({ staff, onChangeAccess, onCreateStaff }: Staf
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [role, setRole] = useState<'sales_manager' | 'inventory_manager'>('sales_manager');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
@@ -35,6 +37,8 @@ export default function StaffPage({ staff, onChangeAccess, onCreateStaff }: Staf
     setEmail('');
     setPassword('');
     setConfirmPassword('');
+    setShowPassword(false);
+    setShowConfirmPassword(false);
     setRole('sales_manager');
     setCreateError('');
   }
@@ -171,8 +175,29 @@ export default function StaffPage({ staff, onChangeAccess, onCreateStaff }: Staf
               {createError && <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">{createError}</div>}
               <div><label className="block text-xs font-semibold text-stone-600 mb-1.5">Full Name</label><input required value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Enter staff member's full name" className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm" /></div>
               <div><label className="block text-xs font-semibold text-stone-600 mb-1.5">Email Address</label><input required type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="staff@example.com" className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm" /></div>
-              <div><label className="block text-xs font-semibold text-stone-600 mb-1.5">Password</label><input required type="password" minLength={8} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm" /><p className="text-xs text-stone-400 mt-1">Share the login details securely with the staff member.</p></div>
-              <div><label className="block text-xs font-semibold text-stone-600 mb-1.5">Confirm Password</label><input required type="password" minLength={8} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Re-enter password" className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm" /></div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 mb-1.5">Password</label>
+                <div className="relative">
+                  <input required type={showPassword ? 'text' : 'password'} minLength={8} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" className="w-full border border-stone-200 rounded-xl pl-4 pr-12 py-3 text-sm" />
+                  <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400 rounded p-1">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      {showPassword ? <><path d="M3 3l18 18" /><path d="M10.6 10.6a2 2 0 002.8 2.8" /><path d="M9.9 5.2A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.8 10.8 0 004.1-.8" /></> : <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>}
+                    </svg>
+                  </button>
+                </div>
+                <p className="text-xs text-stone-400 mt-1">Share the login details securely with the staff member.</p>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 mb-1.5">Confirm Password</label>
+                <div className="relative">
+                  <input required type={showConfirmPassword ? 'text' : 'password'} minLength={8} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Re-enter password" className="w-full border border-stone-200 rounded-xl pl-4 pr-12 py-3 text-sm" />
+                  <button type="button" onClick={() => setShowConfirmPassword(value => !value)} aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'} aria-pressed={showConfirmPassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400 rounded p-1">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      {showConfirmPassword ? <><path d="M3 3l18 18" /><path d="M10.6 10.6a2 2 0 002.8 2.8" /><path d="M9.9 5.2A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.8 10.8 0 004.1-.8" /></> : <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>}
+                    </svg>
+                  </button>
+                </div>
+              </div>
               <div><label className="block text-xs font-semibold text-stone-600 mb-1.5">Assign Role</label><select value={role} onChange={e => setRole(e.target.value as 'sales_manager' | 'inventory_manager')} className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm bg-white"><option value="sales_manager">Sales Manager</option><option value="inventory_manager">Inventory Manager</option></select></div>
               <div className="flex justify-end gap-3 pt-2"><button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2.5 rounded-xl border border-stone-200 text-stone-600 text-sm font-semibold">Cancel</button><button type="submit" disabled={creating} className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white text-sm font-bold">{creating ? 'Creating...' : 'Create Staff Account'}</button></div>
             </form>

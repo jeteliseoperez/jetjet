@@ -17,7 +17,7 @@ const MAX_VARIANTS = 20;
 
 export default function AddProductPage({ onNavigate, onSave }: AddProductPageProps) {
   const [form, setForm] = useState({ name: '', category: 'Fruit Juice', reorderLevel: '10', description: '', imageUrl: '' });
-  const [variants, setVariants] = useState<VariantForm[]>([{ label: 'Per pack', weightGrams: '', price: '', stock: '' }]);
+  const [variants, setVariants] = useState<VariantForm[]>([{ label: '250mL pack', weightGrams: '', price: '', stock: '' }]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [imagePreviewStatus, setImagePreviewStatus] = useState<'none' | 'loading' | 'loaded' | 'error'>('none');
@@ -127,7 +127,7 @@ export default function AddProductPage({ onNavigate, onSave }: AddProductPagePro
         <button type="button" onClick={() => onNavigate('admin-products')} className="p-2 rounded-xl text-stone-500 hover:bg-stone-100">←</button>
         <div>
           <h1 className="text-2xl font-bold text-stone-900 font-display">Add New Product</h1>
-          <p className="text-sm text-stone-500">Create product details and its available pack, bottle, or sachet options.</p>
+          <p className="text-sm text-stone-500">Create product details and its available pack/sachet options.</p>
         </div>
       </div>
 
@@ -178,21 +178,17 @@ export default function AddProductPage({ onNavigate, onSave }: AddProductPagePro
         <div className="bg-white rounded-2xl border border-stone-200 p-6">
           <div className="flex items-center justify-between gap-3 mb-2">
             <div>
-              <h2 className="font-bold text-stone-800">Pack / Bottle / Sachet Options</h2>
+              <h2 className="font-bold text-stone-800">Pack/Sachet Option</h2>
               <p className="text-xs text-stone-500 mt-1">{variants.length} of {MAX_VARIANTS} options</p>
             </div>
             <button type="button" disabled={variants.length >= MAX_VARIANTS} onClick={() => addVariant()} className="text-sm text-amber-700 font-semibold disabled:opacity-40">+ Add Option</button>
           </div>
-          <p className="text-xs text-stone-500 mb-4">Each option has its own price and stock. Enter weight in grams only when it applies; leave it blank for bottles or items measured another way.</p>
+          <p className="text-xs text-stone-500 mb-4">Choose from the available pack sizes below. Each option has its own price and stock.</p>
           <div className="flex flex-wrap gap-2 mb-4">
             {[
-              { label: '20 g sachet', grams: '20' },
-              { label: '100 g pack', grams: '100' },
-              { label: '250 g pack', grams: '250' },
-              { label: '500 g pack', grams: '500' },
-              { label: '1 kg pack', grams: '1000' },
-              { label: '250 mL bottle', grams: '' },
-              { label: '500 mL bottle', grams: '' },
+              { label: '250mL pack', grams: '' },
+              { label: '500mL pack', grams: '' },
+              { label: '1L pack', grams: '' },
             ].map(option => (
               <button type="button" key={option.label} disabled={variants.length >= MAX_VARIANTS} onClick={() => addVariant(option.label, option.grams)} className="px-3 py-1.5 text-xs border border-stone-200 rounded-lg hover:border-amber-400 hover:bg-amber-50 disabled:opacity-40">{option.label}</button>
             ))}

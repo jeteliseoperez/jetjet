@@ -107,7 +107,7 @@ export default function CatalogPage({ products, initialCategory = 'All', onNavig
           {filtered.map(product => (
             <div
               key={product.id}
-              className="bg-white rounded-2xl overflow-hidden shadow-sm border border-stone-100 hover:shadow-md transition-all group"
+              className="h-full bg-white rounded-2xl overflow-hidden shadow-sm border border-stone-100 hover:shadow-md transition-all group flex flex-col"
             >
               <div
                 className="relative h-52 cursor-pointer overflow-hidden bg-amber-50"
@@ -133,7 +133,7 @@ export default function CatalogPage({ products, initialCategory = 'All', onNavig
                   )}
                 </div>
               </div>
-              <div className="p-5">
+              <div className="p-5 flex flex-col flex-1">
                 <p className="text-xs text-stone-400 font-mono mb-1">{product.id}</p>
                 <h3
                   className="font-bold text-stone-900 font-display text-lg cursor-pointer hover:text-amber-600 transition-colors"
@@ -141,14 +141,14 @@ export default function CatalogPage({ products, initialCategory = 'All', onNavig
                 >
                   {product.name}
                 </h3>
-                <p className="text-stone-500 text-xs mt-1 line-clamp-2 leading-relaxed">{product.description}</p>
+                <p className="text-stone-500 text-xs mt-1 line-clamp-2 leading-relaxed min-h-[2.25rem]">{product.description}</p>
 
                 <div className="flex items-center justify-between mt-4">
                   <p className="text-2xl font-bold text-amber-600 font-display">₱{product.price.toFixed(2)}</p>
                   <p className="text-xs text-stone-400">{product.stock} in stock</p>
                 </div>
 
-                <div className="flex gap-2 mt-3">
+                <div className="flex gap-2 mt-auto pt-3">
                   <button
                     onClick={() => handleAddToCart(product)}
                     className={`flex-1 border font-medium py-2.5 rounded-xl text-sm transition-all ${
